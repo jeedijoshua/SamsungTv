@@ -1,17 +1,31 @@
 #include <QtTest>
 #include "core/Navigation.h"
 #include "services/MockServices.h"
+#include "services/ScreenSharingService.h"
+#include "core/ApplicationManager.h"
+#include "core/UserPreferences.h"
+#include <QTemporaryDir>
 
 class CoreTests : public QObject {
     Q_OBJECT
 private slots:
+    void initTestCase();
     void allScreensReachable();
     void focusRestoredAfterBack();
     void directionalBounds();
     void homeClearsHistory();
     void mockInputValidation();
     void mockActionsHaveNoHardwareEffect();
+    void applicationRegistryAndLifecycle();
+    void screenSharingAuthorization();
+    void preferencesPersist();
+private:
+    QTemporaryDir m_settingsDir;
 };
+
+void CoreTests::initTestCase() {
+    QVERIFY(m_settingsDir.isValid());
+}
 
 void CoreTests::allScreensReachable() {
     Navigation nav;
@@ -47,6 +61,53 @@ void CoreTests::mockActionsHaveNoHardwareEffect() {
     QVERIFY(mock.launch("Media").contains("demo"));
     QVERIFY(mock.open("Nature reel").contains("demo"));
     QVERIFY(!mock.telemetryEnabled());
+}
+void CoreTests::applicationRegistryAndLifecycle() {
+    const QString file = m_settingsDir.filePath("applications.ini");
+    ApplicationManager manager(nullptr, file);
+    QCOMPARE(manager.applications().size(), 12);
+    QCOMPARE(manager.applications().first().toMap().value("id").toString(), QString("netflix"));
+    QCOMPARE(manager.applications().at(5).toMap().value("id").toString(), QString("photos"));
+    QCOMPARE(manager.launch("netflix"), QString());
+    QVERIFY(manager.message().contains("unavailable"));
+    QCOMPARE(manager.launch("nonexistent"), QString());
+    QCOMPARE(manager.launch("sharing"), QString("sharing"));
+    QCOMPARE(manager.recent().size(), 1);
+    QVERIFY(manager.move("netflix", 1));
+    QVERIFY(!manager.move("nonexistent", 1));
+    ApplicationManager restored(nullptr, file);
+    QCOMPARE(restored.applications().at(1).toMap().value("id").toString(), QString("netflix"));
+    QCOMPARE(restored.recent().first().toMap().value("id").toString(), QString("sharing"));
+}
+void CoreTests::screenSharingAuthorization() {
+    ScreenSharingService sharing;
+    QCOMPARE(sharing.state(), SharingState::Disabled);
+    QVERIFY(!sharing.requestConnection("Device"));
+    QVERIFY(!sharing.setReceiverName("bad\nname"));
+    QVERIFY(sharing.setReceiverName("Living Room"));
+    QVERIFY(sharing.enableDemo());
+    QCOMPARE(sharing.state(), SharingState::Discoverable);
+    QVERIFY(!sharing.requestConnection(""));
+    QVERIFY(sharing.requestConnection("Demo device"));
+    QCOMPARE(sharing.state(), SharingState::AwaitingAuthorization);
+    QVERIFY(sharing.authorize(false));
+    QCOMPARE(sharing.state(), SharingState::Discoverable);
+    QVERIFY(sharing.requestConnection("Demo device"));
+    QVERIFY(sharing.authorize(true));
+    QCOMPARE(sharing.state(), SharingState::Connected);
+    sharing.disconnect(); QCOMPARE(sharing.state(), SharingState::Discoverable);
+    sharing.fail("Decoder unavailable"); QCOMPARE(sharing.state(), SharingState::Error);
+    QVERIFY(sharing.errorMessage().contains("Decoder"));
+    sharing.disable(); QCOMPARE(sharing.state(), SharingState::Disabled);
+    QVERIFY(!sharing.discoverable());
+}
+void CoreTests::preferencesPersist() {
+    const QString file = m_settingsDir.filePath("preferences.ini");
+    UserPreferences preferences(nullptr, file);
+    QVERIFY(!preferences.reducedMotion());
+    preferences.setReducedMotion(true);
+    UserPreferences restored(nullptr, file);
+    QVERIFY(restored.reducedMotion());
 }
 QTEST_GUILESS_MAIN(CoreTests)
 #include "CoreTests.moc"

@@ -16,6 +16,9 @@ bool RemoteInput::eventFilter(QObject *, QEvent *event) {
     case Qt::Key_Escape: case Qt::Key_Backspace: name = "back"; break;
     case Qt::Key_Home: name = "home"; break;
     case Qt::Key_M: name = "mute"; break;
+    case Qt::Key_C: name = "control"; break;
+    case Qt::Key_O: name = "organize"; break;
+    case Qt::Key_F: name = "fullscreen"; break;
     case Qt::Key_Plus: case Qt::Key_Equal: name = "volumeUp"; break;
     case Qt::Key_Minus: name = "volumeDown"; break;
     default: return false;

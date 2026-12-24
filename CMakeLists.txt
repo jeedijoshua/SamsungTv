@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+add_compile_options($<$<COMPILE_LANG_AND_ID:CXX,AppleClang,Clang,GNU>:-Wall> $<$<COMPILE_LANG_AND_ID:CXX,AppleClang,Clang,GNU>:-Wextra> $<$<COMPILE_LANG_AND_ID:CXX,AppleClang,Clang,GNU>:-Wpedantic>)
 
 option(KANTOS_BUILD_TESTS "Build unit tests" ON)
 
@@ -13,8 +14,13 @@ find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Gui Qml Quick QuickContro
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2)
 
 add_library(kantos_core STATIC
+    core/ApplicationRegistry.cpp
+    core/ApplicationManager.cpp
+    core/UserPreferences.h
     core/Navigation.cpp
     services/MockServices.cpp
+    services/ScreenSharingService.cpp
+    services/SystemControls.h
     platform/Backend.cpp
     platform/RemoteInput.cpp
 )

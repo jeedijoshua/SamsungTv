@@ -14,3 +14,4 @@ struct IStorageService { virtual ~IStorageService() = default; virtual QString s
 struct IPowerService { virtual ~IPowerService() = default; virtual QString request(const QString &action) = 0; };
 struct ISecurityService { virtual ~ISecurityService() = default; virtual bool telemetryEnabled() const = 0; virtual void setTelemetryEnabled(bool enabled) = 0; };
 struct ISystemInfoService { virtual ~ISystemInfoService() = default; virtual QString version() const = 0; virtual QString platform() const = 0; };
+struct ISystemControls { virtual ~ISystemControls() = default; virtual QString ethernetStatus() const = 0; virtual QString bluetoothStatus() const = 0; virtual QString connectedDevices() const = 0; virtual QString sleepTimerStatus() const = 0; };
