@@ -1,6 +1,6 @@
-# KantOS · Phase 1
+# KantOS
 
-KantOS is a native C++17 and Qt Quick smart TV frontend. This repository is a **macOS desktop preview** with simulated hardware services. It does not touch a TV, firmware, bootloader, or physical input.
+KantOS is a native C++17 and Qt Quick television shell. The macOS build is a development environment for a future ARM32 Linux target. It does not touch a TV or firmware. The current shell has an original app grid, Control Centre, recent use, configurable order, reduced motion and a local screen sharing demo. Streaming services remain unavailable until their runtimes and playback are verified.
 
 ## Run on macOS
 
@@ -12,10 +12,10 @@ cmake --build build
 ./build/kantos.app/Contents/MacOS/kantos
 ```
 
-Use arrow keys to move, Enter to select, Escape or Backspace to go back, Home for launcher, M for mute, and + / − for volume. Mouse clicks are available for development. All input, network, media, display, audio, storage, and power information is labeled as demo or unavailable where appropriate.
+Use arrow keys to move, Enter to select, Escape or Backspace to go back, Home for launcher, C for Control Centre, O to arrange apps, F for fullscreen, M for mute, and + / − for demo volume. Mouse clicks are available for development. `--dev` shows keyboard hints; production mode hides them. Hardware operations are labeled demo or unavailable.
 
 ```sh
 ctest --test-dir build --output-on-failure
 ```
 
-See [build instructions](docs/BUILD.md), [architecture](docs/ARCHITECTURE.md), [security](docs/SECURITY.md), and [roadmap](docs/ROADMAP.md).
+See [build instructions](docs/BUILD.md), [architecture](docs/ARCHITECTURE.md), [screen sharing](docs/SCREEN_SHARING.md), [application compatibility](docs/APPLICATION_COMPATIBILITY.md), [testing](docs/TESTING.md), [security](docs/SECURITY.md), and [roadmap](docs/ROADMAP.md).

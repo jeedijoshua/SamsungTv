@@ -1,0 +1,3 @@
+Checks: '-*,bugprone-*,performance-*,readability-container-size-empty,modernize-use-nullptr'
+WarningsAsErrors: ''
+HeaderFilterRegex: '(core|services|platform|tests)/.*'

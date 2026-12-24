@@ -4,6 +4,10 @@
 
 Native Qt window, 14 navigable screens, keyboard remote abstraction, focus restoration, simulated service contracts, unit tests, and documentation. No physical TV integration.
 
+## Phase 2 · desktop shell architecture
+
+Application registry and guarded launch lifecycle, original app grid, recent use, ordering, Control Centre, sharing state machine and desktop mock, and reduced motion preference. Real network receivers and streaming app runtimes are still absent.
+
 ## Later phases · separate approval and evidence required
 
 1. Verify actual hardware and legal access paths; measure memory, frame pacing and graphics support on a non-production development device.

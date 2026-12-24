@@ -1,0 +1,15 @@
+{
+  "version": 4,
+  "configurePresets": [
+    {"name": "mac-debug", "generator": "Ninja", "binaryDir": "${sourceDir}/build/debug", "cacheVariables": {"CMAKE_BUILD_TYPE": "Debug"}},
+    {"name": "mac-release", "generator": "Ninja", "binaryDir": "${sourceDir}/build/release", "cacheVariables": {"CMAKE_BUILD_TYPE": "Release"}}
+  ],
+  "buildPresets": [
+    {"name": "mac-debug", "configurePreset": "mac-debug"},
+    {"name": "mac-release", "configurePreset": "mac-release"}
+  ],
+  "testPresets": [
+    {"name": "mac-debug", "configurePreset": "mac-debug", "output": {"outputOnFailure": true}},
+    {"name": "mac-release", "configurePreset": "mac-release", "output": {"outputOnFailure": true}}
+  ]
+}
