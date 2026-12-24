@@ -7,4 +7,5 @@
 - Keep the permanent sidebar and promotional dashboard out of the shell. Preserve the original app grid, Control Centre, recent apps, configurable order and reduced-motion preference. Hide desktop key hints unless `--dev` is selected.
 - Preserve remote-first directional navigation, visible focus, focus restoration, Home/Back behavior, and keyboard mappings. Mouse is for development.
 - Optimize for ARMv7 and 1.5 GiB configured RAM: small assets, no blur, no continuous effects, lazy loading when needed, no blocking UI calls. Target under 100 MiB launcher memory and 60 FPS only after measuring on target hardware. Never claim ARM performance based on desktop results.
+- Keep development at zero additional expenditure: use installed tools and free/open-source candidates, avoid paid APIs and cloud services, review dependency licenses, and obtain explicit approval before any spending. Keep build and capture storage bounded on the 256 GB host.
 - Build and run tests after changes. Keep firmware, extracted binaries, build output, and secrets outside version control. Never modify a physical TV as part of this repository's Phase 1.
