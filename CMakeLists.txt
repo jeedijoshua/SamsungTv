@@ -16,6 +16,7 @@ find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Gui Qml Quick QuickC
 add_library(kantos_core STATIC
     core/ApplicationRegistry.cpp
     core/ApplicationManager.cpp
+    core/EnvironmentalStateManager.h
     core/UserPreferences.h
     core/OverlayController.h
     core/Navigation.cpp

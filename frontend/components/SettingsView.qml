@@ -25,8 +25,8 @@ Item {
         if (title.indexOf("HDMI") >= 0) return "inputs"
         return "shield"
     }
-    Text { x: Design.ThemeTokens.safe * unit; y: 130 * unit; text: view.heading; color: Design.ThemeTokens.text; font.pixelSize: Design.ThemeTokens.typeDisplay * unit; font.weight: Font.DemiBold }
-    Text { x: Design.ThemeTokens.safe * unit; y: 188 * unit; text: "KANTOS SYSTEM"; color: Design.ThemeTokens.accent; font.pixelSize: 11 * unit; font.letterSpacing: 2 * unit; font.weight: Font.DemiBold }
+    Text { x: Design.ThemeTokens.safe * unit; y: 130 * unit; width: 208 * unit; wrapMode: Text.Wrap; text: view.heading; color: Design.ThemeTokens.text; font.pixelSize: Design.ThemeTokens.typeDisplay * unit; font.weight: Font.DemiBold }
+    Text { x: Design.ThemeTokens.safe * unit; y: 300 * unit; text: "KiranLillyMinnu♡"; color: Design.ThemeTokens.accent; font.pixelSize: 11 * unit; font.letterSpacing: 2 * unit; font.weight: Font.DemiBold }
     Rectangle { x: 286 * unit; y: 113 * unit; width: 1 * unit; height: 506 * unit; color: "#6d777689"; opacity: 0.6 }
     Column {
         x: 320 * unit; y: 116 * unit; width: parent.width - x - Design.ThemeTokens.safe * unit

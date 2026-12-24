@@ -57,7 +57,7 @@ private:
     void transition(SharingState state);
     std::vector<std::unique_ptr<ISharingProtocolAdapter>> m_adapters;
     SharingState m_state = SharingState::Disabled;
-    QString m_receiverName = "KantOS Demo Receiver";
+    QString m_receiverName = "KiranLillyMinnu♡ Demo Receiver";
     QString m_deviceName;
     QString m_error;
 };

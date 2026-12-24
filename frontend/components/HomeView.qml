@@ -27,7 +27,7 @@ Item {
             x: 31 * unit; anchors.verticalCenter: parent.verticalCenter
             spacing: 11 * unit; width: parent.width - 360 * unit
             Text { text: home.organizing ? "ARRANGE APPS" : "NOW SELECTED"; color: Design.ThemeTokens.accent; font.pixelSize: 11 * unit; font.weight: Font.DemiBold; font.letterSpacing: 2 * unit }
-            Text { text: home.selectedApp ? home.selectedApp.name : "KantOS"; color: Design.ThemeTokens.text; font.pixelSize: 29 * unit; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight }
+            Text { text: home.selectedApp ? home.selectedApp.name : "KiranLillyMinnu♡"; color: Design.ThemeTokens.text; font.pixelSize: 29 * unit; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight }
             Text { text: home.organizing ? "Use arrows to place this app · O to finish" : (home.selectedApp && home.selectedApp.available ? "Built-in system experience" : "Unavailable on this build · select for requirements"); color: Design.ThemeTokens.muted; font.pixelSize: 14 * unit; width: parent.width; elide: Text.ElideRight }
         }
         Image {

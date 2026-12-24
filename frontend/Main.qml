@@ -6,9 +6,10 @@ import "components" as Design
 Window {
     id: root
     width: 1280; height: 720; minimumWidth: 960; minimumHeight: 540
-    visible: true; title: "KantOS"; color: Design.ThemeTokens.ink
+    visible: true; title: "KiranLillyMinnu♡"; color: Design.ThemeTokens.ink
     property real u: Math.min(width / 1280, height / 720)
     property string page: navigation.screen
+    property bool clockFocused: false
     property bool organizing: false
     property string lastLaunchedId: ""
     property string pendingPower: ""
@@ -45,7 +46,7 @@ Window {
             {title:"Ethernet", value:controls.ethernetStatus}, {title:"Network scan", value:"Unsupported"}]
         case "picture": return [
             {title:"Picture mode", value:backend.pictureMode + " · demo", action:"picture"},
-            {title:"Wallpaper", value:preferences.wallpaper === 0 ? "Dusk" : "Nocturne", action:"wallpaper"},
+            {title:"Environment", value:environment.atmosphere, action:"environment"},
             {title:"Graphics quality", value:["Low", "Balanced", "High"][preferences.graphicsQuality], action:"quality"},
             {title:"Display target", value:"1920 × 1080"}, {title:"Hardware output", value:"Unavailable"}]
         case "sound": return [
@@ -53,7 +54,7 @@ Window {
             {title:"Mute", value:backend.muted ? "On · demo" : "Off · demo", action:"mute"},
             {title:"Audio device", value:"Unavailable"}]
         case "storage": return [{title:"Capacity", value:"Unavailable · no storage adapter"}, {title:"Media library", route:"media"}]
-        case "system": return [{title:"Software", value:"KantOS Phase 1.2"}, {title:"Platform", value:"macOS development"}, {title:"Target", value:"ARMv7 · untested"}]
+        case "system": return [{title:"Software", value:"KiranLillyMinnu♡"}, {title:"Platform", value:"macOS development"}, {title:"Target", value:"ARMv7 · untested"}]
         case "security": return [
             {title:"Telemetry", value:"Off · no collector"},
             {title:"Reduced motion", value:preferences.reducedMotion ? "On" : "Off", action:"motion"},
@@ -70,7 +71,7 @@ Window {
     }
     function heading(screen) {
         const names = {settings:"Settings", network:"Network", picture:"Display & picture", sound:"Sound", storage:"Storage", system:"System information", security:"Security & privacy", power:"Power", inputs:"HDMI Inputs", media:"Media Player"}
-        return names[screen] || "KantOS"
+        return names[screen] || "KiranLillyMinnu♡"
     }
     function useRow(row) {
         if (!row) return
@@ -81,6 +82,7 @@ Window {
         case "mute": backend.toggleMute(); break
         case "picture": backend.cyclePicture(); break
         case "motion": preferences.reducedMotion = !preferences.reducedMotion; break
+        case "environment": environment.selection = (environment.selection + 1) % 6; break
         case "wallpaper": preferences.wallpaper = (preferences.wallpaper + 1) % 2; break
         case "quality": preferences.graphicsQuality = (preferences.graphicsQuality + 1) % 3; break
         case "restart": pendingPower = "Restart"; dialogChoice = 0; break
@@ -132,7 +134,7 @@ Window {
             return
         }
         if (action === "control") { overlay.toggle(); return }
-        if (action === "home") { overlay.hide(); launchVeil.cancel(); lastLaunchedId = ""; organizing = false; navigation.home(); return }
+        if (action === "home") { clockFocused = false; overlay.hide(); launchVeil.cancel(); lastLaunchedId = ""; organizing = false; navigation.home(); return }
         if (action === "mute") { backend.toggleMute(); return }
         if (action === "volumeUp") { backend.volumeStep(5); return }
         if (action === "volumeDown") { backend.volumeStep(-5); return }
@@ -145,6 +147,12 @@ Window {
             } else if (action === "up" || action === "down") overlay.move(action === "down" ? 1 : -1, controlRows.length)
             return
         }
+        if (clockFocused && !overlay.open) {
+            if (action === "select") { overlay.show(); return }
+            if (action === "down" || action === "back") { clockFocused = false; return }
+            if (action === "left" || action === "right" || action === "up") return
+        }
+        if (action === "up" && (page === "home" || page === "applications") && navigation.index < 6) { clockFocused = true; return }
         if (page === "boot") { if (action === "select" || action === "back") navigation.home(); return }
         if (action === "back") {
             if (organizing) organizing = false
@@ -188,21 +196,21 @@ Window {
     WallpaperSurface { variant: preferences.wallpaper; quality: preferences.graphicsQuality }
     Item {
         anchors.fill: parent; visible: page === "boot"
-        Text { anchors.centerIn: parent; text: "KANTOS"; color: Design.ThemeTokens.text; font.pixelSize: 47 * u; font.letterSpacing: 10 * u; font.weight: Font.Light }
+        Text { anchors.centerIn: parent; text: "KiranLillyMinnu♡"; color: Design.ThemeTokens.text; font.pixelSize: 47 * u; font.letterSpacing: 0; font.weight: Font.Light }
         Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 75 * u; text: "A more considered way to watch"; color: Design.ThemeTokens.muted; font.pixelSize: 14 * u }
         MouseArea { anchors.fill: parent; onClicked: navigation.home() }
     }
     Timer { interval: 900; running: page === "boot"; repeat: false; onTriggered: navigation.home() }
     Item {
         anchors.fill: parent; visible: page !== "boot"
-        Text { x: Design.ThemeTokens.safe * u; y: 31 * u; text: "KANTOS"; color: Design.ThemeTokens.text; font.pixelSize: 17 * u; font.letterSpacing: 4 * u; font.weight: Font.DemiBold }
+        Text { x: Design.ThemeTokens.safe * u; y: 31 * u; text: "KiranLillyMinnu♡"; color: Design.ThemeTokens.text; font.pixelSize: 17 * u; font.letterSpacing: 0; font.weight: Font.DemiBold }
         SystemIcon { anchors.right: parent.right; anchors.rightMargin: 152 * u; y: 29 * u; width: 22 * u; height: 22 * u; symbol: "wifi"; opacity: backend.wifiEnabled ? 0.9 : 0.36 }
-        Text { anchors.right: parent.right; anchors.rightMargin: Design.ThemeTokens.safe * u; y: 28 * u; text: root.clockText; color: Design.ThemeTokens.text; font.pixelSize: 18 * u; font.weight: Font.Medium }
+        Text { anchors.right: parent.right; anchors.rightMargin: Design.ThemeTokens.safe * u; y: 28 * u; text: root.clockText; Rectangle { anchors.fill: parent; anchors.margins: -8 * u; color: "transparent"; radius: 12 * u; border.color: Design.ThemeTokens.focus; border.width: root.clockFocused ? 2 : 0 } MouseArea { anchors.fill: parent; onClicked: { root.clockFocused = true; overlay.show() } } color: Design.ThemeTokens.text; font.pixelSize: 18 * u; font.weight: Font.Medium }
         ScreenTransition {
             route: root.page; reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality
         Loader {
             anchors.fill: parent; active: page === "home" || page === "applications" || page === "controlCentre" || page === "quickSettings"
-            sourceComponent: HomeView { unit: root.u; apps: applications.applications; recent: applications.recent; focusedIndex: navigation.index; organizing: root.organizing; reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality; developmentMode: root.dev; onActivated: function(id) { root.openAppId(id) } }
+            sourceComponent: HomeView { unit: root.u; apps: applications.applications; recent: applications.recent; focusedIndex: root.clockFocused ? -1 : navigation.index; organizing: root.organizing; reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality; developmentMode: root.dev; onActivated: function(id) { root.openAppId(id) } }
         }
         Loader {
             anchors.fill: parent; active: page === "sharing"

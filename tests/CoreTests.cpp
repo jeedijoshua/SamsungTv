@@ -1,4 +1,5 @@
 #include <QtTest>
+#include "core/EnvironmentalStateManager.h"
 #include "core/Navigation.h"
 #include "services/MockServices.h"
 #include "services/ScreenSharingService.h"
@@ -11,6 +12,7 @@ class CoreTests : public QObject {
     Q_OBJECT
 private slots:
     void initTestCase();
+    void environmentBoundaries();
     void allScreensReachable();
     void focusRestoredAfterBack();
     void directionalBounds();
@@ -127,6 +129,14 @@ void CoreTests::overlayRestoresUnderlyingFocus() {
     QCOMPARE(overlay.index(), 0);
     QCOMPARE(nav.index(), 8);
     overlay.move(99, 9); QCOMPARE(overlay.index(), 8);
+}
+void CoreTests::environmentBoundaries() {
+    QCOMPARE(EnvironmentalStateManager::scheduled(QTime(5,29)), QString("Night"));
+    QCOMPARE(EnvironmentalStateManager::scheduled(QTime(5,30)), QString("Morning"));
+    QCOMPARE(EnvironmentalStateManager::scheduled(QTime(8,0)), QString("Day"));
+    QCOMPARE(EnvironmentalStateManager::scheduled(QTime(17,30)), QString("Evening"));
+    QCOMPARE(EnvironmentalStateManager::scheduled(QTime(19,30)), QString("Night"));
+    QCOMPARE(EnvironmentalStateManager::scheduled(QTime(0,0)), QString("Night"));
 }
 QTEST_GUILESS_MAIN(CoreTests)
 #include "CoreTests.moc"

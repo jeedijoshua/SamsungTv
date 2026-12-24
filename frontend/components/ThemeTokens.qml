@@ -8,9 +8,9 @@ QtObject {
     readonly property color soft: "#969ca9"
     readonly property color accent: "#e7c6ae"
     readonly property color focus: "#fff7ef"
-    readonly property color panel: "#e91b2232"
-    readonly property color panelStrong: "#f21b2030"
-    readonly property color row: "#b02e3444"
+    readonly property color panel: "#b51b2232"
+    readonly property color panelStrong: "#dd1b2030"
+    readonly property color row: "#882e3444"
     readonly property color rowFocused: "#d0585360"
     readonly property int safe: 70
     readonly property int space1: 6

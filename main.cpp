@@ -10,6 +10,7 @@
 #include <QVariant>
 #include <algorithm>
 #include "core/Navigation.h"
+#include "core/EnvironmentalStateManager.h"
 #include "core/ApplicationManager.h"
 #include "core/UserPreferences.h"
 #include "core/OverlayController.h"
@@ -28,6 +29,7 @@ int main(int argc, char *argv[]) {
 
     auto mock = std::make_shared<MockServices>();
     Backend backend(mock, mock, mock, mock, mock, mock, mock, mock, mock, mock);
+    EnvironmentalStateManager environment;
     Navigation navigation;
     ApplicationManager applications;
     ScreenSharingService sharing;
@@ -38,6 +40,7 @@ int main(int argc, char *argv[]) {
     app.installEventFilter(&remote);
 
     QQmlApplicationEngine engine;
+    engine.rootContext()->setContextProperty("environment", &environment);
     engine.rootContext()->setContextProperty("backend", &backend);
     engine.rootContext()->setContextProperty("navigation", &navigation);
     engine.rootContext()->setContextProperty("remote", &remote);
@@ -143,8 +146,15 @@ int main(int argc, char *argv[]) {
             const auto action = [root](const char *name) {
                 return QMetaObject::invokeMethod(root, "handleAction", Q_ARG(QVariant, QVariant(QString::fromLatin1(name))));
             };
+            navigation.home();
+            action("up");
+            action("select");
+            const bool clockOpened = overlay.open() && root->property("clockFocused").toBool();
+            action("back");
+            const bool clockRestored = !overlay.open() && root->property("clockFocused").toBool();
+            action("down");
             navigation.setIndex(6, 12);
-            bool passed = action("select") && navigation.screen() == QStringLiteral("sharing");
+            bool passed = clockOpened && clockRestored && action("select") && navigation.screen() == QStringLiteral("sharing");
             passed = passed && action("control") && overlay.open();
             passed = passed && action("down") && overlay.index() == 1;
             passed = passed && action("back") && !overlay.open() && navigation.screen() == QStringLiteral("sharing");
