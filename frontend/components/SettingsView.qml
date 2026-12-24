@@ -1,4 +1,5 @@
 import QtQuick 2.15
+import "." as Design
 
 Item {
     id: view
@@ -6,21 +7,40 @@ Item {
     property string heading: "Settings"
     property var rows: []
     property int focusedIndex: 0
+    property bool reducedMotion: false
+    property int quality: 1
     signal activated(int index)
     anchors.fill: parent
-    Text { x: 78 * unit; y: 130 * unit; text: view.heading; color: "#f5f8f9"; font.pixelSize: 37 * unit; font.weight: Font.DemiBold }
+    function iconFor(title) {
+        if (title.indexOf("Wi-Fi") >= 0 || title.indexOf("Network") >= 0) return "wifi"
+        if (title.indexOf("Ethernet") >= 0) return "ethernet"
+        if (title.indexOf("Picture") >= 0 || title.indexOf("Display") >= 0) return "display"
+        if (title.indexOf("Wallpaper") >= 0) return "wallpaper"
+        if (title.indexOf("Volume") >= 0 || title.indexOf("Sound") >= 0) return "volume"
+        if (title.indexOf("Mute") >= 0) return "mute"
+        if (title.indexOf("Sharing") >= 0 || title.indexOf("privacy") >= 0) return "sharing"
+        if (title.indexOf("Power") >= 0 || title.indexOf("down") >= 0) return "power"
+        if (title.indexOf("Restart") >= 0) return "restart"
+        if (title.indexOf("Storage") >= 0 || title.indexOf("Media") >= 0) return "devices"
+        if (title.indexOf("HDMI") >= 0) return "inputs"
+        return "shield"
+    }
+    Text { x: Design.ThemeTokens.safe * unit; y: 130 * unit; text: view.heading; color: Design.ThemeTokens.text; font.pixelSize: Design.ThemeTokens.typeDisplay * unit; font.weight: Font.DemiBold }
+    Text { x: Design.ThemeTokens.safe * unit; y: 188 * unit; text: "KANTOS SYSTEM"; color: Design.ThemeTokens.accent; font.pixelSize: 11 * unit; font.letterSpacing: 2 * unit; font.weight: Font.DemiBold }
+    Rectangle { x: 286 * unit; y: 113 * unit; width: 1 * unit; height: 506 * unit; color: "#6d777689"; opacity: 0.6 }
     Column {
-        x: 78 * unit; y: 206 * unit; width: parent.width - 156 * unit; spacing: 8 * unit
+        x: 320 * unit; y: 116 * unit; width: parent.width - x - Design.ThemeTokens.safe * unit
+        spacing: 8 * unit
         Repeater {
             model: view.rows
-            delegate: Rectangle {
-                width: parent.width; height: 54 * unit; radius: 11 * unit
-                color: view.focusedIndex === index ? "#345367" : "#203441"
-                border.width: view.focusedIndex === index ? 2 : 1
-                border.color: view.focusedIndex === index ? "#e3f5f6" : "#415b66"
-                Text { x: 18 * unit; anchors.verticalCenter: parent.verticalCenter; text: modelData.title; color: "#f6f9fa"; font.pixelSize: 18 * unit }
-                Text { anchors.right: parent.right; anchors.rightMargin: 20 * unit; anchors.verticalCenter: parent.verticalCenter; text: modelData.value || "›"; color: "#b4c9d2"; font.pixelSize: 14 * unit }
-                MouseArea { anchors.fill: parent; onClicked: view.activated(index) }
+            delegate: FocusSurface {
+                width: parent.width; height: 58 * unit; radius: Design.ThemeTokens.radiusSmall * unit
+                focused: view.focusedIndex === index
+                reducedMotion: view.reducedMotion; quality: view.quality
+                SystemIcon { x: 17 * unit; anchors.verticalCenter: parent.verticalCenter; width: 26 * unit; height: 26 * unit; symbol: view.iconFor(modelData.title) }
+                Text { x: 60 * unit; anchors.verticalCenter: parent.verticalCenter; text: modelData.title; color: Design.ThemeTokens.text; font.pixelSize: 17 * unit; font.weight: Font.Medium }
+                Text { anchors.right: parent.right; anchors.rightMargin: 19 * unit; anchors.verticalCenter: parent.verticalCenter; width: 280 * unit; horizontalAlignment: Text.AlignRight; text: modelData.value || "›"; color: Design.ThemeTokens.muted; font.pixelSize: 14 * unit; elide: Text.ElideRight }
+                MouseArea { anchors.fill: parent; onPressed: parent.pressed = true; onReleased: parent.pressed = false; onCanceled: parent.pressed = false; onClicked: view.activated(index) }
             }
         }
     }

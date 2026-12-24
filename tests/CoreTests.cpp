@@ -4,6 +4,7 @@
 #include "services/ScreenSharingService.h"
 #include "core/ApplicationManager.h"
 #include "core/UserPreferences.h"
+#include "core/OverlayController.h"
 #include <QTemporaryDir>
 
 class CoreTests : public QObject {
@@ -19,6 +20,7 @@ private slots:
     void applicationRegistryAndLifecycle();
     void screenSharingAuthorization();
     void preferencesPersist();
+    void overlayRestoresUnderlyingFocus();
 private:
     QTemporaryDir m_settingsDir;
 };
@@ -108,6 +110,23 @@ void CoreTests::preferencesPersist() {
     preferences.setReducedMotion(true);
     UserPreferences restored(nullptr, file);
     QVERIFY(restored.reducedMotion());
+    preferences.setGraphicsQuality(0);
+    preferences.setWallpaper(1);
+    QCOMPARE(restored.graphicsQuality(), 0);
+    QCOMPARE(restored.wallpaper(), 1);
+    preferences.setGraphicsQuality(99);
+    QCOMPARE(preferences.graphicsQuality(), 0);
+}
+void CoreTests::overlayRestoresUnderlyingFocus() {
+    Navigation nav; nav.home(); nav.setIndex(8, 12);
+    OverlayController overlay;
+    overlay.show(); overlay.move(1, 9); overlay.move(1, 9);
+    QCOMPARE(overlay.index(), 2);
+    QCOMPARE(nav.screen(), QString("home")); QCOMPARE(nav.index(), 8);
+    overlay.hide(); overlay.show(); overlay.hide(); overlay.show();
+    QCOMPARE(overlay.index(), 0);
+    QCOMPARE(nav.index(), 8);
+    overlay.move(99, 9); QCOMPARE(overlay.index(), 8);
 }
 QTEST_GUILESS_MAIN(CoreTests)
 #include "CoreTests.moc"

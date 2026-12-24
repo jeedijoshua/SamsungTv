@@ -1,10 +1,51 @@
 <RCC><qresource prefix="/">
 <file>Main.qml</file>
-<file>components/FocusTile.qml</file>
-<file>components/FocusRow.qml</file>
-<file>components/AppIcon.qml</file>
 <file>components/HomeView.qml</file>
-<file>components/ControlCentre.qml</file>
 <file>components/SharingView.qml</file>
 <file>components/SettingsView.qml</file>
+<file>components/qmldir</file>
+<file>components/ThemeTokens.qml</file>
+<file>components/MotionTokens.qml</file>
+<file>components/WallpaperSurface.qml</file>
+<file>components/SystemIcon.qml</file>
+<file>components/FocusSurface.qml</file>
+<file>components/ApplicationTile.qml</file>
+<file>components/ToggleControl.qml</file>
+<file>components/VolumeSlider.qml</file>
+<file>components/ControlCentreOverlay.qml</file>
+<file>components/NotificationOverlay.qml</file>
+<file>components/SystemDialog.qml</file>
+<file>components/ScreenTransition.qml</file>
+<file>components/LaunchVeil.qml</file>
+<file alias="assets/icons/netflix.svg">../assets/icons/netflix.svg</file>
+<file alias="assets/icons/youtube.svg">../assets/icons/youtube.svg</file>
+<file alias="assets/icons/jiohotstar.svg">../assets/icons/jiohotstar.svg</file>
+<file alias="assets/icons/primevideo.svg">../assets/icons/primevideo.svg</file>
+<file alias="assets/icons/browser.svg">../assets/icons/browser.svg</file>
+<file alias="assets/icons/photos.svg">../assets/icons/photos.svg</file>
+<file alias="assets/icons/sharing.svg">../assets/icons/sharing.svg</file>
+<file alias="assets/icons/livetv.svg">../assets/icons/livetv.svg</file>
+<file alias="assets/icons/inputs.svg">../assets/icons/inputs.svg</file>
+<file alias="assets/icons/media.svg">../assets/icons/media.svg</file>
+<file alias="assets/icons/files.svg">../assets/icons/files.svg</file>
+<file alias="assets/icons/settings.svg">../assets/icons/settings.svg</file>
+<file alias="assets/wallpaper/dusk.svg">../assets/wallpaper/dusk.svg</file>
+<file alias="assets/wallpaper/nocturne.svg">../assets/wallpaper/nocturne.svg</file>
+<file alias="assets/fonts/Inter-Variable.ttf">../assets/fonts/Inter-Variable.ttf</file>
+<file alias="assets/system/wifi.svg">../assets/system/wifi.svg</file>
+<file alias="assets/system/ethernet.svg">../assets/system/ethernet.svg</file>
+<file alias="assets/system/bluetooth.svg">../assets/system/bluetooth.svg</file>
+<file alias="assets/system/volume.svg">../assets/system/volume.svg</file>
+<file alias="assets/system/mute.svg">../assets/system/mute.svg</file>
+<file alias="assets/system/sharing.svg">../assets/system/sharing.svg</file>
+<file alias="assets/system/devices.svg">../assets/system/devices.svg</file>
+<file alias="assets/system/display.svg">../assets/system/display.svg</file>
+<file alias="assets/system/inputs.svg">../assets/system/inputs.svg</file>
+<file alias="assets/system/timer.svg">../assets/system/timer.svg</file>
+<file alias="assets/system/restart.svg">../assets/system/restart.svg</file>
+<file alias="assets/system/power.svg">../assets/system/power.svg</file>
+<file alias="assets/system/shield.svg">../assets/system/shield.svg</file>
+<file alias="assets/system/chevron.svg">../assets/system/chevron.svg</file>
+<file alias="assets/system/check.svg">../assets/system/check.svg</file>
+<file alias="assets/system/wallpaper.svg">../assets/system/wallpaper.svg</file>
 </qresource></RCC>

@@ -18,3 +18,11 @@ ctest --test-dir build --output-on-failure
 ```
 
 Manual input checks: arrows, Enter, Escape, Backspace, Home, C (Control Centre), O (organize), F (fullscreen), M, + and −. Check focus after Back; unavailable app reasons; Control Centre status; demo sharing authorization and disconnect; window resize and fullscreen. Hardware behavior, real receiver streaming, DRM playback and ARM32 frame rate remain untested.
+
+## Phase 1.2 verification · 24 December 2026
+
+Debug and Release builds completed with AppleClang 21, Qt 6.12.1, CMake and Ninja. `ctest --preset mac-debug` and `ctest --preset mac-release` each passed the `kantos_core` suite (10 Qt Test functions). The new cases cover overlay focus persistence and rapid toggling, and graphics quality/wallpaper persistence plus invalid values. `--smoke` visited 15 routes without a QML runtime warning. `--interaction-smoke` exercises launch, overlay input, rapid overlay toggles, Back focus restoration and Home while transitions are active. The software-rendering smoke run also visited 15 routes.
+
+On the Mac Release smoke run, `/usr/bin/time -l` reported **221,691,904 bytes maximum resident set size** (211.4 MiB), 1.89 seconds elapsed, 0.41 seconds user CPU and 0.17 seconds system CPU. Qt `frameSwapped` intervals across 78 samples were 16 ms median, 20 ms p95 and 82 ms maximum. The software-rendering run reported 74 samples, 16 ms median, 19 ms p95 and 100 ms maximum. These are short route-switch smoke measurements on macOS; they are not sustained frame-rate, render-duration, or ARM32 measurements. The embedded 60 FPS and under-100 MiB goals remain unverified.
+
+Qt window captures were inspected for Full HD Home, windowed Home, focused tile, floating Control Centre, Settings, Screen Sharing, compact notification, authorization and power dialogs, launch and return transition frames, and fullscreen. Files are under [`docs/screenshots/`](screenshots/home-full-hd.jpg). The app's Qt capture path succeeded; macOS display capture was unavailable. `qmllint` exited 0 with no syntax errors but produced numerous unqualified-access warnings from context properties and delegate scope. These warnings remain open. `clang-format` and `clang-tidy` are not installed on this host. No ARM32 device, actual sender, or streaming playback was tested.

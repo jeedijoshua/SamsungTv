@@ -1,5 +1,5 @@
 import QtQuick 2.15
-import "."
+import "." as Design
 
 Item {
     id: home
@@ -9,57 +9,69 @@ Item {
     property int focusedIndex: 0
     property bool organizing: false
     property bool reducedMotion: false
+    property int quality: 1
     property bool developmentMode: false
+    property var selectedApp: focusedIndex < apps.length ? apps[focusedIndex] : recent[focusedIndex - apps.length]
     signal activated(string id)
     anchors.fill: parent
 
-    Text { x: 78 * unit; y: 146 * unit; text: "Apps"; color: "#f3f7f9"; font.pixelSize: 26 * unit; font.weight: Font.DemiBold }
+    Rectangle {
+        x: Design.ThemeTokens.safe * unit; y: 98 * unit
+        width: parent.width - 2 * x; height: 158 * unit
+        radius: Design.ThemeTokens.radiusLarge * unit
+        color: "#71242135"
+        border.color: "#647d7381"
+        clip: true
+        Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: "#462f293c" } GradientStop { position: 1; color: "#1b111321" } } }
+        Column {
+            x: 31 * unit; anchors.verticalCenter: parent.verticalCenter
+            spacing: 11 * unit; width: parent.width - 360 * unit
+            Text { text: home.organizing ? "ARRANGE APPS" : "NOW SELECTED"; color: Design.ThemeTokens.accent; font.pixelSize: 11 * unit; font.weight: Font.DemiBold; font.letterSpacing: 2 * unit }
+            Text { text: home.selectedApp ? home.selectedApp.name : "KantOS"; color: Design.ThemeTokens.text; font.pixelSize: 29 * unit; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight }
+            Text { text: home.organizing ? "Use arrows to place this app · O to finish" : (home.selectedApp && home.selectedApp.available ? "Built-in system experience" : "Unavailable on this build · select for requirements"); color: Design.ThemeTokens.muted; font.pixelSize: 14 * unit; width: parent.width; elide: Text.ElideRight }
+        }
+        Image {
+            anchors.right: parent.right; anchors.rightMargin: 17 * unit; anchors.verticalCenter: parent.verticalCenter
+            width: 260 * unit; height: 126 * unit
+            source: home.selectedApp ? "qrc:/assets/icons/" + home.selectedApp.id + ".svg" : ""
+            sourceSize.width: 320; sourceSize.height: 200
+            fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: true
+            opacity: 0.86
+            Behavior on opacity { NumberAnimation { duration: Design.MotionTokens.duration(Design.MotionTokens.focus, home.reducedMotion, home.quality) } }
+        }
+    }
     Grid {
-        x: 78 * unit; y: 190 * unit; width: parent.width - 156 * unit
-        columns: 6; spacing: 17 * unit
+        x: Design.ThemeTokens.safe * unit; y: 292 * unit
+        width: parent.width - 2 * x; columns: 6; spacing: 13 * unit
         Repeater {
             model: home.apps
-            delegate: Item {
-                width: (home.width - 156 * unit - 5 * 17 * unit) / 6
-                height: 156 * unit
-                AppIcon {
-                    width: parent.width; height: 113 * unit
-                    app: modelData; focused: home.focusedIndex === index
-                    reducedMotion: home.reducedMotion
-                    onActivated: home.activated(modelData.id)
-                }
-                Text {
-                    anchors.top: parent.top; anchors.topMargin: 119 * unit
-                    width: parent.width; horizontalAlignment: Text.AlignHCenter
-                    text: modelData.name; color: home.focusedIndex === index ? "#ffffff" : "#c2d0d6"
-                    font.pixelSize: (modelData.id === "browser" ? 12 : 14) * unit
-                    font.weight: home.focusedIndex === index ? Font.DemiBold : Font.Normal
-                    wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
-                }
+            delegate: ApplicationTile {
+                width: (home.width - 2 * Design.ThemeTokens.safe * unit - 5 * 13 * unit) / 6
+                unit: home.unit; app: modelData
+                focused: home.focusedIndex === index
+                reducedMotion: home.reducedMotion; quality: home.quality
+                onActivated: home.activated(modelData.id)
             }
         }
     }
-    Text { x: 78 * unit; y: 550 * unit; text: "Recently used"; color: "#e8f0f2"; font.pixelSize: 20 * unit; font.weight: Font.DemiBold }
-    Text { visible: !recent.length; x: 78 * unit; y: 585 * unit; text: "Your opened system apps will appear here"; color: "#a9bcc5"; font.pixelSize: 15 * unit }
     Row {
-        x: 78 * unit; y: 585 * unit; spacing: 16 * unit
+        x: Design.ThemeTokens.safe * unit; y: 593 * unit; spacing: 16 * unit
+        Text { text: "RECENT"; color: Design.ThemeTokens.accent; font.pixelSize: 11 * unit; font.weight: Font.DemiBold; font.letterSpacing: 2 * unit; anchors.verticalCenter: parent.verticalCenter }
+        Text { visible: !home.recent.length; text: "Opened system apps appear here"; color: Design.ThemeTokens.muted; font.pixelSize: 14 * unit; anchors.verticalCenter: parent.verticalCenter }
+    }
+    Row {
+        x: Design.ThemeTokens.safe * unit; y: 619 * unit; spacing: 12 * unit
         Repeater {
             model: home.recent
-            delegate: Item {
-                width: 215 * unit; height: 62 * unit
-                Rectangle {
-                    anchors.fill: parent; radius: 10 * unit
-                    color: home.focusedIndex === home.apps.length + index ? "#38546a" : "#203747"
-                    border.color: home.focusedIndex === home.apps.length + index ? "#e2f5f5" : "#4b6573"
-                    border.width: home.focusedIndex === home.apps.length + index ? 2 : 1
-                }
-                Rectangle { x: 7 * unit; y: 7 * unit; width: 48 * unit; height: 48 * unit; radius: 7 * unit; color: modelData.color
-                    Text { anchors.centerIn: parent; text: modelData.monogram; color: "white"; font.pixelSize: 17 * unit; font.weight: Font.Bold }
-                }
-                Text { x: 66 * unit; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 75 * unit; text: modelData.name; color: "#e5f1f4"; font.pixelSize: 13 * unit; elide: Text.ElideRight }
+            delegate: FocusSurface {
+                width: 215 * unit; height: 52 * unit; radius: 12 * unit
+                focused: home.focusedIndex === home.apps.length + index
+                reducedMotion: home.reducedMotion; quality: home.quality
+                Image { x: 6 * unit; y: 6 * unit; width: 61 * unit; height: 40 * unit; source: "qrc:/assets/icons/" + modelData.id + ".svg"; sourceSize.width: 160; sourceSize.height: 100; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                Text { x: 78 * unit; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 88 * unit; text: modelData.name; color: Design.ThemeTokens.text; font.pixelSize: 12 * unit; elide: Text.ElideRight }
                 MouseArea { anchors.fill: parent; onClicked: home.activated(modelData.id) }
             }
         }
     }
-    Text { visible: developmentMode; x: 78 * unit; y: 656 * unit; text: organizing ? "ARRANGE APPS  ·  ARROWS MOVE THE SELECTED APP  ·  O FINISH" : "C  CONTROL CENTRE      O  ARRANGE APPS      F  FULLSCREEN"; color: "#829ba7"; font.pixelSize: 11 * unit; font.letterSpacing: 1 * unit }
+    Text { visible: home.developmentMode; x: Design.ThemeTokens.safe * unit; y: 688 * unit; text: "C  CONTROL CENTRE    O  ARRANGE    F  FULLSCREEN"; color: Design.ThemeTokens.soft; font.pixelSize: 10 * unit }
 }

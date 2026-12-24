@@ -17,6 +17,7 @@ add_library(kantos_core STATIC
     core/ApplicationRegistry.cpp
     core/ApplicationManager.cpp
     core/UserPreferences.h
+    core/OverlayController.h
     core/Navigation.cpp
     services/MockServices.cpp
     services/ScreenSharingService.cpp
