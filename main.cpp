@@ -35,6 +35,20 @@ int main(int argc, char *argv[]) {
     ScreenSharingService sharing;
     SystemControls controls;
     UserPreferences preferences;
+    if (app.arguments().contains(QStringLiteral("--video-smoke"))) {
+        const int previousQuality = preferences.graphicsQuality();
+        const bool previousMotion = preferences.reducedMotion();
+        const bool previousAnimated = preferences.animatedWallpaper();
+        preferences.setReducedMotion(false);
+        preferences.setAnimatedWallpaper(true);
+        preferences.setGraphicsQuality(2);
+        QTimer::singleShot(23000, &app, [&app, &preferences, previousQuality, previousMotion, previousAnimated]() {
+            preferences.setGraphicsQuality(previousQuality);
+            preferences.setReducedMotion(previousMotion);
+            preferences.setAnimatedWallpaper(previousAnimated);
+            app.quit();
+        });
+    }
     OverlayController overlay;
     RemoteInput remote;
     app.installEventFilter(&remote);
@@ -50,6 +64,11 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("preferences", &preferences);
     engine.rootContext()->setContextProperty("overlay", &overlay);
     engine.rootContext()->setContextProperty("developmentMode", app.arguments().contains(QStringLiteral("--dev")));
+#ifdef KANTOS_MULTIMEDIA
+    engine.rootContext()->setContextProperty("videoWallpaperAvailable", true);
+#else
+    engine.rootContext()->setContextProperty("videoWallpaperAvailable", false);
+#endif
     engine.load(QUrl(QStringLiteral("qrc:/Main.qml")));
     if (engine.rootObjects().isEmpty()) return 1;
     for (const auto &argument : app.arguments()) {

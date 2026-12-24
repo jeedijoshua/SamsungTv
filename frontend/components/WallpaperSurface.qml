@@ -3,6 +3,8 @@ import "." as Design
 
 Item {
     id: surface
+    property bool suspended: false
+    property bool failed: false
     property int variant: 0
     property int quality: 1
     anchors.fill: parent
@@ -14,6 +16,19 @@ Item {
         sourceSize.width: 1280; sourceSize.height: 720
         fillMode: Image.PreserveAspectCrop
         asynchronous: true; cache: true; smooth: surface.quality === 2
+    }
+    Loader {
+        id: videoLoader
+        anchors.fill: parent
+        active: !surface.suspended && preferences.animatedWallpaper && !preferences.reducedMotion && surface.quality === 2 && videoWallpaperAvailable && !surface.failed
+        source: active ? "VideoWallpaper.qml" : ""
+        onStatusChanged: if (status === Loader.Error) surface.failed = true
+        Connections { target: videoLoader.item; function onFailed() { surface.failed = true } }
+    }
+    AtmosphereLayer {
+        anchors.fill: parent
+        running: !surface.suspended && preferences.animatedWallpaper && !preferences.reducedMotion && surface.quality === 1
+        rain: environment.atmosphere === "Rain"
     }
     Rectangle {
         anchors.fill: parent

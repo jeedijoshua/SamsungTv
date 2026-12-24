@@ -12,3 +12,5 @@ The icon filenames and UI labels identify intended application integrations. The
 All assets are local at runtime. No remote artwork service, paid icon pack, or proprietary Apple font is used.
 
 `assets/wallpaper/cottage.jpg` is a frame extracted from the user's supplied `gemini_generated_video_f070e906.mp4`. It is used with the user's authorization for this project. Third-party redistribution rights have not been independently established; preserve that provenance. The original video was not modified.
+
+`assets/wallpaper/cottage-silent.mp4` is a 720p video-only AVFoundation derivative of the same user-supplied cottage source. No audio track was included. The source is unchanged; the same provenance and redistribution limitations apply.

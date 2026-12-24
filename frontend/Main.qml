@@ -47,7 +47,8 @@ Window {
         case "picture": return [
             {title:"Picture mode", value:backend.pictureMode + " · demo", action:"picture"},
             {title:"Environment", value:environment.atmosphere, action:"environment"},
-            {title:"Graphics quality", value:["Low", "Balanced", "High"][preferences.graphicsQuality], action:"quality"},
+            {title:"Performance profile", value:["Eco", "Balanced", "Premium"][preferences.graphicsQuality], action:"quality"},
+            {title:"Animated wallpaper", value:preferences.animatedWallpaper ? "On" : "Off", action:"animated"},
             {title:"Display target", value:"1920 × 1080"}, {title:"Hardware output", value:"Unavailable"}]
         case "sound": return [
             {title:"Volume", value:backend.volume + " · demo", action:"volume"},
@@ -81,6 +82,7 @@ Window {
         case "volume": backend.volumeStep(5); break
         case "mute": backend.toggleMute(); break
         case "picture": backend.cyclePicture(); break
+        case "animated": preferences.animatedWallpaper = !preferences.animatedWallpaper; break
         case "motion": preferences.reducedMotion = !preferences.reducedMotion; break
         case "environment": environment.selection = (environment.selection + 1) % 6; break
         case "wallpaper": preferences.wallpaper = (preferences.wallpaper + 1) % 2; break
@@ -193,7 +195,7 @@ Window {
         }
     }
     Connections { target: remote; function onAction(name) { root.handleAction(name) } }
-    WallpaperSurface { variant: preferences.wallpaper; quality: preferences.graphicsQuality }
+    WallpaperSurface { suspended: root.visibility === Window.Minimized || root.visibility === Window.Hidden; variant: preferences.wallpaper; quality: preferences.graphicsQuality }
     Item {
         anchors.fill: parent; visible: page === "boot"
         Text { anchors.centerIn: parent; text: "KiranLillyMinnu♡"; color: Design.ThemeTokens.text; font.pixelSize: 47 * u; font.letterSpacing: 0; font.weight: Font.Light }
