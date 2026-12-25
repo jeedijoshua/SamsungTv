@@ -50,10 +50,18 @@ Window {
             {title:"Disconnect & revoke", value:"Unavailable"},
             {title:"Connection", value:phonePairing.error}]
         case "environmentSchedule": return [
+            {title:"Weather", route:"weather"},
             {title:"Morning starts", value:minuteText(environment.morningMinute), action:"morning"},
             {title:"Day starts", value:minuteText(environment.dayMinute), action:"day"},
             {title:"Evening starts", value:minuteText(environment.eveningMinute), action:"evening"},
             {title:"Night starts", value:minuteText(environment.nightMinute), action:"night"}]
+        case "weather": return [
+            {title:"Weather environment", value:weather.enabled ? "On" : "Off", action:"weatherToggle"},
+            {title:"Latitude · Left/Right", value:weather.latitude.toFixed(1), action:"latitude"},
+            {title:"Longitude · Left/Right", value:weather.longitude.toFixed(1), action:"longitude"},
+            {title:"Status", value:weather.status},
+            {title:"Provider", value:"Open-Meteo · CC BY 4.0"},
+            {title:"Privacy", value:"Enabled: coordinates sent over HTTPS"}]
         case "network": return [
             {title:"Wi-Fi", value:backend.wifiEnabled ? "On · demo" : "Off · demo", action:"wifi"},
             {title:"Ethernet", value:controls.ethernetStatus}, {title:"Network scan", value:"Unsupported"}]
@@ -85,6 +93,7 @@ Window {
         }
     }
     function heading(screen) {
+        if (screen === "weather") return "Weather"
         const names = {settings:"Settings", network:"Network", picture:"Display & picture", environmentSchedule:"Environment schedule", remoteDevices:"Remote & Devices", sound:"Sound", storage:"Storage", system:"System information", security:"Security & privacy", power:"Power", inputs:"HDMI Inputs", media:"Media Player"}
         return names[screen] || "KiranLillyMinnu♡"
     }
@@ -93,6 +102,9 @@ Window {
         if (!row) return
         if (row.route) { navigation.go(row.route); return }
         switch (row.action) {
+        case "weatherToggle": weather.enabled = !weather.enabled; break
+        case "latitude": weather.setLocation(weather.latitude + 0.1, weather.longitude); break
+        case "longitude": weather.setLocation(weather.latitude, weather.longitude + 0.1); break
         case "wifi": backend.toggleWifi(); break
         case "volume": backend.volumeStep(5); break
         case "mute": backend.toggleMute(); break
@@ -189,6 +201,12 @@ Window {
         }
         if (action === "organize" && page === "home") { organizing = !organizing; return }
         const isHome = page === "home" || page === "applications"
+        if (page === "weather" && (action === "left" || action === "right")) {
+            const delta = action === "right" ? 0.1 : -0.1
+            if (navigation.index === 1) weather.setLocation(weather.latitude + delta, weather.longitude)
+            if (navigation.index === 2) weather.setLocation(weather.latitude, weather.longitude + delta)
+            return
+        }
         const count = isHome ? applications.applications.length + applications.recent.length : (page === "sharing" ? 7 : rows.length)
         const columns = isHome ? 6 : 1
         if (action === "select") {

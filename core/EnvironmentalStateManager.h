@@ -43,6 +43,7 @@ public:
     }
     int selection() const { return qBound(0, m_settings.value("environment/selection", 0).toInt(), 5); }
     QString atmosphere() const { return m_atmosphere; }
+    void setWeatherRain(bool value) { m_weatherRain = value; refresh(); }
     void setSelection(int value) {
         if (value < 0 || value > 5 || value == selection()) return;
         m_settings.setValue("environment/selection", value);
@@ -70,7 +71,7 @@ private:
     }
     void refresh() {
         const QStringList names = {"Automatic", "Morning", "Day", "Evening", "Night", "Rain"};
-        const QString next = selection() == 0 ? scheduled(QTime::currentTime(), morningMinute(), dayMinute(), eveningMinute(), nightMinute()) : names.at(selection());
+        const QString next = selection() == 0 ? (m_weatherRain ? QStringLiteral("Rain") : scheduled(QTime::currentTime(), morningMinute(), dayMinute(), eveningMinute(), nightMinute())) : names.at(selection());
         if (next == m_atmosphere) return;
         m_atmosphere = next;
         emit changed();
@@ -78,4 +79,5 @@ private:
     QSettings m_settings{"KantOS", "KantOS"};
     QTimer m_timer;
     QString m_atmosphere;
+    bool m_weatherRain = false;
 };

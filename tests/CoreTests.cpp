@@ -1,4 +1,5 @@
 #include <QtTest>
+#include "services/WeatherService.h"
 #include "core/EnvironmentalStateManager.h"
 #include "core/Navigation.h"
 #include "services/MockServices.h"
@@ -14,6 +15,7 @@ private slots:
     void initTestCase();
     void environmentBoundaries();
     void configuredEnvironmentBoundaries();
+    void weatherResponses();
     void allScreensReachable();
     void focusRestoredAfterBack();
     void directionalBounds();
@@ -147,4 +149,14 @@ void CoreTests::configuredEnvironmentBoundaries() {
     QCOMPARE(EnvironmentalStateManager::scheduled(QTime(20, 0), 360, 540, 1080, 1200), QString("Night"));
 }
 QTEST_GUILESS_MAIN(CoreTests)
+void CoreTests::weatherResponses() {
+    bool rain = false;
+    QVERIFY(WeatherService::parse(R"({"current":{"rain":1.2,"showers":0}})", rain));
+    QVERIFY(rain);
+    QVERIFY(WeatherService::parse(R"({"current":{"rain":0,"showers":0}})", rain));
+    QVERIFY(!rain);
+    QVERIFY(!WeatherService::parse("{}", rain));
+    QVERIFY(!WeatherService::parse(R"({"current":{"rain":-1,"showers":0}})", rain));
+    QVERIFY(!WeatherService::parse(QByteArray(17000, 'x'), rain));
+}
 #include "CoreTests.moc"

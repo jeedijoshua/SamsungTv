@@ -20,6 +20,7 @@
 #include "services/ScreenSharingService.h"
 #include "services/SystemControls.h"
 #include "services/PhonePairingService.h"
+#include "services/WeatherService.h"
 
 int main(int argc, char *argv[]) {
     QGuiApplication app(argc, argv);
@@ -31,6 +32,9 @@ int main(int argc, char *argv[]) {
     auto mock = std::make_shared<MockServices>();
     Backend backend(mock, mock, mock, mock, mock, mock, mock, mock, mock, mock);
     EnvironmentalStateManager environment;
+    WeatherService weather;
+    QObject::connect(&weather, &WeatherService::changed, &environment, [&] { environment.setWeatherRain(weather.raining()); });
+    environment.setWeatherRain(weather.raining());
     Navigation navigation;
     ApplicationManager applications;
     ScreenSharingService sharing;
@@ -57,6 +61,7 @@ int main(int argc, char *argv[]) {
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("environment", &environment);
+    engine.rootContext()->setContextProperty("weather", &weather);
     engine.rootContext()->setContextProperty("backend", &backend);
     engine.rootContext()->setContextProperty("navigation", &navigation);
     engine.rootContext()->setContextProperty("remote", &remote);

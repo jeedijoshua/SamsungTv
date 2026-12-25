@@ -11,7 +11,7 @@ add_compile_options($<$<COMPILE_LANG_AND_ID:CXX,AppleClang,Clang,GNU>:-Wall> $<$
 option(KANTOS_BUILD_TESTS "Build unit tests" ON)
 
 find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Network)
 
 add_library(kantos_core STATIC
     core/ApplicationRegistry.cpp
@@ -24,11 +24,12 @@ add_library(kantos_core STATIC
     services/ScreenSharingService.cpp
     services/SystemControls.h
     services/PhonePairingService.h
+    services/WeatherService.h
     platform/Backend.cpp
     platform/RemoteInput.cpp
 )
 target_include_directories(kantos_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(kantos_core PUBLIC Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Gui)
+target_link_libraries(kantos_core PUBLIC Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Gui Qt${QT_VERSION_MAJOR}::Network)
 
 if(QT_VERSION_MAJOR EQUAL 6)
     qt_add_resources(KANTOS_RESOURCES frontend/qml.qrc)
