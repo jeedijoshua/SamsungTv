@@ -27,7 +27,7 @@ Item {
     }
     AtmosphereLayer {
         anchors.fill: parent
-        running: !surface.suspended && preferences.animatedWallpaper && !preferences.reducedMotion && surface.quality === 1
+        running: !surface.suspended && preferences.animatedWallpaper && !preferences.reducedMotion && (surface.quality === 1 || (surface.quality === 2 && (!videoWallpaperAvailable || surface.failed)))
         rain: environment.atmosphere === "Rain"
     }
     Rectangle {

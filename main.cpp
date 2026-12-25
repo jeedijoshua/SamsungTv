@@ -19,6 +19,7 @@
 #include "services/MockServices.h"
 #include "services/ScreenSharingService.h"
 #include "services/SystemControls.h"
+#include "services/PhonePairingService.h"
 
 int main(int argc, char *argv[]) {
     QGuiApplication app(argc, argv);
@@ -34,6 +35,7 @@ int main(int argc, char *argv[]) {
     ApplicationManager applications;
     ScreenSharingService sharing;
     SystemControls controls;
+    PhonePairingService phonePairing;
     UserPreferences preferences;
     if (app.arguments().contains(QStringLiteral("--video-smoke"))) {
         const int previousQuality = preferences.graphicsQuality();
@@ -61,6 +63,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("applications", &applications);
     engine.rootContext()->setContextProperty("sharing", &sharing);
     engine.rootContext()->setContextProperty("controls", &controls);
+    engine.rootContext()->setContextProperty("phonePairing", &phonePairing);
     engine.rootContext()->setContextProperty("preferences", &preferences);
     engine.rootContext()->setContextProperty("overlay", &overlay);
     engine.rootContext()->setContextProperty("developmentMode", app.arguments().contains(QStringLiteral("--dev")));
@@ -134,7 +137,7 @@ int main(int argc, char *argv[]) {
             });
         }
         const QStringList screens = {"home", "applications", "controlCentre", "quickSettings", "sharing", "inputs", "media", "settings",
-                                     "network", "picture", "sound", "storage", "system", "security", "power"};
+                                     "network", "picture", "environmentSchedule", "sound", "storage", "system", "security", "remoteDevices", "power"};
         auto step = std::make_shared<int>(0);
         auto timer = new QTimer(&app);
         timer->setInterval(80);

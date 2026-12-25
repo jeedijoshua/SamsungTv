@@ -1,5 +1,9 @@
 # Testing record
 
+## 25 December 2026 checkpoint
+
+Debug and Release builds and core CTest passed after adding configurable environment boundaries and Remote & Devices. Offscreen interaction smoke passed the clock → Control Centre → Back focus path. Release route smoke visited 17 screens; frame swap intervals were median 15 ms, p95 18 ms, max 20 ms across 108 samples. The application completed; `/usr/bin/time -l` returned 1 because `sysctl kern.clockrate` was blocked by the managed host. A 1920 × 1080 Remote & Devices Qt capture succeeded and was visually inspected. `qmllint` found no syntax errors but still reports dynamic context property warnings. The full two-resolution audit, sustained run and recordings are incomplete; see [remaining work](REMAINING_WORK.md).
+
 Baseline: `092672a`, clean working tree, core CTest passed before changes.
 
 Core regression tests cover baseline navigation and mock validation, registry ordering and invalid IDs, supported/unsupported launch behavior, order and recent persistence, screen sharing authorization/rejection/connection/disconnect/error, and reduced-motion persistence. The GUI smoke mode visits all post-splash routes and reports QML load errors to stderr. GUI captures use `--capture`; output is `/private/tmp/kantos-home.png` and is excluded from Git.

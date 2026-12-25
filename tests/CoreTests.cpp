@@ -13,6 +13,7 @@ class CoreTests : public QObject {
 private slots:
     void initTestCase();
     void environmentBoundaries();
+    void configuredEnvironmentBoundaries();
     void allScreensReachable();
     void focusRestoredAfterBack();
     void directionalBounds();
@@ -137,6 +138,13 @@ void CoreTests::environmentBoundaries() {
     QCOMPARE(EnvironmentalStateManager::scheduled(QTime(17,30)), QString("Evening"));
     QCOMPARE(EnvironmentalStateManager::scheduled(QTime(19,30)), QString("Night"));
     QCOMPARE(EnvironmentalStateManager::scheduled(QTime(0,0)), QString("Night"));
+}
+void CoreTests::configuredEnvironmentBoundaries() {
+    QCOMPARE(EnvironmentalStateManager::scheduled(QTime(6, 0), 360, 540, 1080, 1200), QString("Morning"));
+    QCOMPARE(EnvironmentalStateManager::scheduled(QTime(8, 59), 360, 540, 1080, 1200), QString("Morning"));
+    QCOMPARE(EnvironmentalStateManager::scheduled(QTime(9, 0), 360, 540, 1080, 1200), QString("Day"));
+    QCOMPARE(EnvironmentalStateManager::scheduled(QTime(18, 0), 360, 540, 1080, 1200), QString("Evening"));
+    QCOMPARE(EnvironmentalStateManager::scheduled(QTime(20, 0), 360, 540, 1080, 1200), QString("Night"));
 }
 QTEST_GUILESS_MAIN(CoreTests)
 #include "CoreTests.moc"

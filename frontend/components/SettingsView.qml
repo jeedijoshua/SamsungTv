@@ -38,8 +38,8 @@ Item {
                 focused: view.focusedIndex === index
                 reducedMotion: view.reducedMotion; quality: view.quality
                 SystemIcon { x: 17 * unit; anchors.verticalCenter: parent.verticalCenter; width: 26 * unit; height: 26 * unit; symbol: view.iconFor(modelData.title) }
-                Text { x: 60 * unit; anchors.verticalCenter: parent.verticalCenter; text: modelData.title; color: Design.ThemeTokens.text; font.pixelSize: 17 * unit; font.weight: Font.Medium }
-                Text { anchors.right: parent.right; anchors.rightMargin: 19 * unit; anchors.verticalCenter: parent.verticalCenter; width: 280 * unit; horizontalAlignment: Text.AlignRight; text: modelData.value || "›"; color: Design.ThemeTokens.muted; font.pixelSize: 14 * unit; elide: Text.ElideRight }
+                Text { x: 60 * unit; anchors.verticalCenter: parent.verticalCenter; width: parent.width * 0.42; text: modelData.title; color: Design.ThemeTokens.text; font.pixelSize: 17 * unit; font.weight: Font.Medium; elide: Text.ElideRight }
+                Text { anchors.right: parent.right; anchors.rightMargin: 19 * unit; anchors.verticalCenter: parent.verticalCenter; width: parent.width * 0.46; horizontalAlignment: Text.AlignRight; text: modelData.value || "›"; color: Design.ThemeTokens.muted; font.pixelSize: 14 * unit; elide: Text.ElideRight }
                 MouseArea { anchors.fill: parent; onPressed: parent.pressed = true; onReleased: parent.pressed = false; onCanceled: parent.pressed = false; onClicked: view.activated(index) }
             }
         }

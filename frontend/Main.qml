@@ -40,13 +40,27 @@ Window {
             {title:"Network", route:"network"}, {title:"Display & picture", route:"picture"},
             {title:"Sound", route:"sound"}, {title:"Storage", route:"storage"},
             {title:"System information", route:"system"}, {title:"Security & privacy", route:"security"},
+            {title:"Remote & Devices", route:"remoteDevices"},
             {title:"Power", route:"power"}]
+        case "remoteDevices": return [
+            {title:"Phone remote", value:phonePairing.status},
+            {title:"Connected device", value:phonePairing.connectedDevice},
+            {title:"Pairing", value:"Unavailable · no QR code"},
+            {title:"Pairing expiry", value:"No active pairing"},
+            {title:"Disconnect & revoke", value:"Unavailable"},
+            {title:"Connection", value:phonePairing.error}]
+        case "environmentSchedule": return [
+            {title:"Morning starts", value:minuteText(environment.morningMinute), action:"morning"},
+            {title:"Day starts", value:minuteText(environment.dayMinute), action:"day"},
+            {title:"Evening starts", value:minuteText(environment.eveningMinute), action:"evening"},
+            {title:"Night starts", value:minuteText(environment.nightMinute), action:"night"}]
         case "network": return [
             {title:"Wi-Fi", value:backend.wifiEnabled ? "On · demo" : "Off · demo", action:"wifi"},
             {title:"Ethernet", value:controls.ethernetStatus}, {title:"Network scan", value:"Unsupported"}]
         case "picture": return [
             {title:"Picture mode", value:backend.pictureMode + " · demo", action:"picture"},
             {title:"Environment", value:environment.atmosphere, action:"environment"},
+            {title:"Environment schedule", route:"environmentSchedule"},
             {title:"Performance profile", value:["Eco", "Balanced", "Premium"][preferences.graphicsQuality], action:"quality"},
             {title:"Animated wallpaper", value:preferences.animatedWallpaper ? "On" : "Off", action:"animated"},
             {title:"Display target", value:"1920 × 1080"}, {title:"Hardware output", value:"Unavailable"}]
@@ -71,9 +85,10 @@ Window {
         }
     }
     function heading(screen) {
-        const names = {settings:"Settings", network:"Network", picture:"Display & picture", sound:"Sound", storage:"Storage", system:"System information", security:"Security & privacy", power:"Power", inputs:"HDMI Inputs", media:"Media Player"}
+        const names = {settings:"Settings", network:"Network", picture:"Display & picture", environmentSchedule:"Environment schedule", remoteDevices:"Remote & Devices", sound:"Sound", storage:"Storage", system:"System information", security:"Security & privacy", power:"Power", inputs:"HDMI Inputs", media:"Media Player"}
         return names[screen] || "KiranLillyMinnu♡"
     }
+    function minuteText(value) { return ("0" + Math.floor(value / 60)).slice(-2) + ":" + ("0" + value % 60).slice(-2) }
     function useRow(row) {
         if (!row) return
         if (row.route) { navigation.go(row.route); return }
@@ -85,6 +100,7 @@ Window {
         case "animated": preferences.animatedWallpaper = !preferences.animatedWallpaper; break
         case "motion": preferences.reducedMotion = !preferences.reducedMotion; break
         case "environment": environment.selection = (environment.selection + 1) % 6; break
+        case "morning": case "day": case "evening": case "night": environment.stepBoundary(row.action, 15); break
         case "wallpaper": preferences.wallpaper = (preferences.wallpaper + 1) % 2; break
         case "quality": preferences.graphicsQuality = (preferences.graphicsQuality + 1) % 3; break
         case "restart": pendingPower = "Restart"; dialogChoice = 0; break
@@ -136,6 +152,7 @@ Window {
             return
         }
         if (action === "control") { overlay.toggle(); return }
+        if (action === "inputs") { overlay.hide(); navigation.go("inputs"); return }
         if (action === "home") { clockFocused = false; overlay.hide(); launchVeil.cancel(); lastLaunchedId = ""; organizing = false; navigation.home(); return }
         if (action === "mute") { backend.toggleMute(); return }
         if (action === "volumeUp") { backend.volumeStep(5); return }
@@ -202,7 +219,7 @@ Window {
         Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 75 * u; text: "A more considered way to watch"; color: Design.ThemeTokens.muted; font.pixelSize: 14 * u }
         MouseArea { anchors.fill: parent; onClicked: navigation.home() }
     }
-    Timer { interval: 900; running: page === "boot"; repeat: false; onTriggered: navigation.home() }
+    Timer { interval: 15000; running: page === "boot"; repeat: false; onTriggered: navigation.home() }
     Item {
         anchors.fill: parent; visible: page !== "boot"
         Text { x: Design.ThemeTokens.safe * u; y: 31 * u; text: "KiranLillyMinnu♡"; color: Design.ThemeTokens.text; font.pixelSize: 17 * u; font.letterSpacing: 0; font.weight: Font.DemiBold }

@@ -23,6 +23,7 @@ add_library(kantos_core STATIC
     services/MockServices.cpp
     services/ScreenSharingService.cpp
     services/SystemControls.h
+    services/PhonePairingService.h
     platform/Backend.cpp
     platform/RemoteInput.cpp
 )
