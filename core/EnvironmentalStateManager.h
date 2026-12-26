@@ -3,6 +3,7 @@
 #include <QSettings>
 #include <QTime>
 #include <QTimer>
+#include <memory>
 
 class EnvironmentalStateManager final : public QObject {
     Q_OBJECT
@@ -13,7 +14,8 @@ class EnvironmentalStateManager final : public QObject {
     Q_PROPERTY(int eveningMinute READ eveningMinute WRITE setEveningMinute NOTIFY changed)
     Q_PROPERTY(int nightMinute READ nightMinute WRITE setNightMinute NOTIFY changed)
 public:
-    explicit EnvironmentalStateManager(QObject *parent = nullptr) : QObject(parent) {
+    explicit EnvironmentalStateManager(QObject *parent = nullptr, const QString &settingsFile = {}) : QObject(parent),
+        storage(settingsFile.isEmpty() ? std::make_unique<QSettings>("KantOS", "KantOS") : std::make_unique<QSettings>(settingsFile, QSettings::IniFormat)), m_settings(*storage) {
         connect(&m_timer, &QTimer::timeout, this, [this] { refresh(); });
         m_timer.setInterval(60000);
         m_timer.start();
@@ -76,7 +78,8 @@ private:
         m_atmosphere = next;
         emit changed();
     }
-    QSettings m_settings{"KantOS", "KantOS"};
+    std::unique_ptr<QSettings> storage;
+    QSettings &m_settings;
     QTimer m_timer;
     QString m_atmosphere;
     bool m_weatherRain = false;

@@ -6,6 +6,6 @@ The Qt Network client uses default certificate verification, HTTPS, no redirects
 
 Provider documentation: https://open-meteo.com/en/docs . Data attribution: Open-Meteo, CC BY 4.0. The public endpoint is intended for the current noncommercial development use; review provider terms before commercial distribution.
 
-Parser tests cover wet/dry, missing fields, negative precipitation and oversized payloads. Task 1 is still awaiting deterministic network timeout/cache/persistence integration tests and a live HTTPS verification. Tasks 2–7, including the 15-minute run, have not been performed in this sprint. Do not create a release tag from this checkpoint.
+Parser tests cover wet/dry, missing fields, negative precipitation and oversized payloads. Deterministic transport tests now cover timeout, cache reuse and expiry, invalid responses, persistence, rain activation and return to scheduled mode. Production defaults retain the HTTPS transport and certificate verification; tests inject a network manager, clock, settings file and short timeout without exposing a production HTTP endpoint.
 
-Latest Debug and Release rebuilds and CTest passed. Live endpoint verification failed at host DNS resolution: `curl: (6) Could not resolve host: api.open-meteo.com`. This is not evidence that a production HTTPS request succeeded. Resume with Task 1 network/cache/persistence tests and live verification on a network-enabled host, then proceed to Task 2.
+Debug and Release CTest passed. Live endpoint verification remains a separate manual check: `curl: (6) Could not resolve host: api.open-meteo.com`. This restriction does not block frontend acceptance tests. See FRONTEND_RELEASE.md for the current release status.

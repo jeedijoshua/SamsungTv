@@ -3,6 +3,7 @@ import "." as Design
 
 Item {
     id: centre
+    objectName: "controlCentreOverlay"
     anchors.fill: parent
     property bool open: false
     property int focusedIndex: 0

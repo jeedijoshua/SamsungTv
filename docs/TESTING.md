@@ -1,5 +1,11 @@
 # Testing record
 
+## 26 December frontend completion
+
+Debug and Release core CTest pass. Weather tests inject a deterministic network manager, clock, settings file and timeout to cover rain/dry responses, timeout, cached offline rain, expiry, invalid responses and persistence. `--interaction-smoke` checks clock/Control Centre focus restoration, input and settings focus transfer, 560 directional actions over 14 routes, and modal isolation. `--animation-smoke` verifies profile and reduced-motion gates plus interrupted Control Centre opening with precise timers; observed partial opacity 0.705, closed 0, reduced-motion open 1. The 18-route smoke visited all listed routes with 114 frame intervals (median 15 ms, p95 19 ms, maximum 28 ms).
+
+`cmake/audit-captures.sh` produced 38 Qt captures for 19 routes at 1280 × 720 and 1920 × 1080 in `docs/screenshots/release/`. Routes were inspected for text, margins, focus and glass edges. The heading wrap and Home hero corner were fixed. The 15-minute stability run completed; see PERFORMANCE.md. `qmllint` exits 0 with remaining dynamic context-property/delegate warnings. Native macOS display recording failed (`could not create image from display`), so no video recording was captured. Live weather DNS and desktop video decoding await external verification.
+
 ## 25 December 2026 checkpoint
 
 Debug and Release builds and core CTest passed after adding configurable environment boundaries and Remote & Devices. Offscreen interaction smoke passed the clock → Control Centre → Back focus path. Release route smoke visited 17 screens; frame swap intervals were median 15 ms, p95 18 ms, max 20 ms across 108 samples. The application completed; `/usr/bin/time -l` returned 1 because `sysctl kern.clockrate` was blocked by the managed host. A 1920 × 1080 Remote & Devices Qt capture succeeded and was visually inspected. `qmllint` found no syntax errors but still reports dynamic context property warnings. The full two-resolution audit, sustained run and recordings are incomplete; see [remaining work](REMAINING_WORK.md).

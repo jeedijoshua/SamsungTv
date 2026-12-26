@@ -8,6 +8,8 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <cmath>
+#include <functional>
+#include <memory>
 
 class WeatherService final : public QObject {
     Q_OBJECT
@@ -17,7 +19,12 @@ class WeatherService final : public QObject {
     Q_PROPERTY(bool raining READ raining NOTIFY changed)
     Q_PROPERTY(QString status READ status NOTIFY changed)
 public:
-    explicit WeatherService(QObject *parent = nullptr) : QObject(parent) {
+    explicit WeatherService(QObject *parent = nullptr, const QString &settingsFile = {},
+                            QNetworkAccessManager *transport = nullptr,
+                            std::function<qint64()> clock = QDateTime::currentSecsSinceEpoch,
+                            int timeoutMs = 15000)
+        : QObject(parent), storage(settingsFile.isEmpty() ? std::make_unique<QSettings>("KantOS", "KantOS") : std::make_unique<QSettings>(settingsFile, QSettings::IniFormat)),
+          settings(*storage), client(transport ? transport : &network), now(std::move(clock)), requestTimeout(timeoutMs) {
         connect(&timer, &QTimer::timeout, this, [this] { emit changed(); refresh(); });
         timer.start(3600000);
         expiryTimer.start(60000);
@@ -30,7 +37,7 @@ public:
     double latitude() const { return settings.value("weather/latitude", 0).toDouble(); }
     double longitude() const { return settings.value("weather/longitude", 0).toDouble(); }
     bool raining() const {
-        const auto age = QDateTime::currentSecsSinceEpoch() - settings.value("weather/time", 0).toLongLong();
+        const auto age = now() - settings.value("weather/time", 0).toLongLong();
         return enabled() && age >= 0 && age < 7200 && settings.value("weather/rain", false).toBool();
     }
     QString status() const { return enabled() ? message : QStringLiteral("Off · enable to share coordinates with Open-Meteo"); }
@@ -50,21 +57,21 @@ public:
     }
     Q_INVOKABLE void refresh() {
         if (!enabled() || busy || locationTimer.isActive()) return;
-        const auto age = QDateTime::currentSecsSinceEpoch() - settings.value("weather/time", 0).toLongLong();
+        const auto age = now() - settings.value("weather/time", 0).toLongLong();
         if (age >= 0 && age < 3600) { message = "Cached · Open-Meteo"; emit changed(); return; }
         busy = true; const int requestGeneration = generation;
         QNetworkRequest request(QUrl(QString("https://api.open-meteo.com/v1/forecast?latitude=%1&longitude=%2&current=rain,showers&forecast_days=1").arg(latitude()).arg(longitude())));
         request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
-        auto *reply = network.get(request);
+        auto *reply = client->get(request);
         reply->setReadBufferSize(16385);
         connect(reply, &QNetworkReply::readyRead, this, [reply] { if (reply->bytesAvailable() > 16384) reply->abort(); });
-        QTimer::singleShot(15000, reply, [reply] { if (!reply->isFinished()) reply->abort(); });
+        QTimer::singleShot(requestTimeout, reply, [reply] { if (!reply->isFinished()) reply->abort(); });
         connect(reply, &QNetworkReply::finished, this, [this, reply, requestGeneration] {
             busy = false;
             if (requestGeneration != generation) { reply->deleteLater(); refresh(); return; }
             bool rain = false;
             if (reply->error() == QNetworkReply::NoError && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 200 && parse(reply->readAll(), rain)) {
-                settings.setValue("weather/rain", rain); settings.setValue("weather/time", QDateTime::currentSecsSinceEpoch());
+                settings.setValue("weather/rain", rain); settings.setValue("weather/time", now());
                 message = "Updated · Open-Meteo";
             } else message = "Offline/error · cached up to 2 hours, then schedule";
             reply->deleteLater(); emit changed();
@@ -73,8 +80,12 @@ public:
 signals:
     void changed();
 private:
-    QSettings settings{"KantOS", "KantOS"};
+    std::unique_ptr<QSettings> storage;
+    QSettings &settings;
     QNetworkAccessManager network;
+    QNetworkAccessManager *client;
+    std::function<qint64()> now;
+    int requestTimeout;
     QTimer timer;
     QTimer expiryTimer;
     QTimer locationTimer;

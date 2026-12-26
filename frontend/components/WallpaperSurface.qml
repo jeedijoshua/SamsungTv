@@ -3,6 +3,9 @@ import "." as Design
 
 Item {
     id: surface
+    objectName: "wallpaperSurface"
+    readonly property bool videoActive: videoLoader.active
+    readonly property bool layersRunning: atmosphere.running
     property bool suspended: false
     property bool failed: false
     property int variant: 0
@@ -26,8 +29,10 @@ Item {
         Connections { target: videoLoader.item; function onFailed() { surface.failed = true } }
     }
     AtmosphereLayer {
+        id: atmosphere
         anchors.fill: parent
-        running: !surface.suspended && preferences.animatedWallpaper && !preferences.reducedMotion && (surface.quality === 1 || (surface.quality === 2 && (!videoWallpaperAvailable || surface.failed)))
+        running: !surface.suspended && preferences.animatedWallpaper && !preferences.reducedMotion && (surface.quality === 1 || (surface.quality === 2 && (!videoWallpaperAvailable || surface.failed || environment.atmosphere === "Rain")))
+        lightingPulse: surface.quality === 1 || !videoWallpaperAvailable || surface.failed
         rain: environment.atmosphere === "Rain"
     }
     Rectangle {

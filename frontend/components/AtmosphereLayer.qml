@@ -3,12 +3,13 @@ Item {
     id: atmosphere
     property bool running: false
     property bool rain: false
+    property bool lightingPulse: true
     Rectangle {
         anchors.fill: parent
         color: "#e7c9a0"
         opacity: 0.015
         SequentialAnimation on opacity {
-            running: atmosphere.running; loops: Animation.Infinite
+            running: atmosphere.running && atmosphere.lightingPulse; loops: Animation.Infinite
             NumberAnimation { to: 0.045; duration: 4200 }
             NumberAnimation { to: 0.015; duration: 4700 }
         }

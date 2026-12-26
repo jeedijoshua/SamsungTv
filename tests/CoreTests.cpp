@@ -1,5 +1,6 @@
 #include <QtTest>
 #include "services/WeatherService.h"
+#include "WeatherTransport.h"
 #include "core/EnvironmentalStateManager.h"
 #include "core/Navigation.h"
 #include "services/MockServices.h"
@@ -16,6 +17,7 @@ private slots:
     void environmentBoundaries();
     void configuredEnvironmentBoundaries();
     void weatherResponses();
+    void weatherLifecycle();
     void allScreensReachable();
     void focusRestoredAfterBack();
     void directionalBounds();
@@ -149,6 +151,35 @@ void CoreTests::configuredEnvironmentBoundaries() {
     QCOMPARE(EnvironmentalStateManager::scheduled(QTime(20, 0), 360, 540, 1080, 1200), QString("Night"));
 }
 QTEST_GUILESS_MAIN(CoreTests)
+void CoreTests::weatherLifecycle() {
+    const auto file = m_settingsDir.filePath("weather.ini");
+    qint64 now = 100000;
+    WeatherTransport transport;
+    WeatherService service(nullptr, file, &transport, [&] { return now; }, 20);
+    EnvironmentalStateManager environment(nullptr, m_settingsDir.filePath("weather-environment.ini"));
+    connect(&service, &WeatherService::changed, &environment, [&] { environment.setWeatherRain(service.raining()); });
+    service.setEnabled(true);
+    QTRY_VERIFY(service.raining());
+    QCOMPARE(environment.atmosphere(), QString("Rain"));
+    QCOMPARE(transport.requests, 1);
+    service.refresh(); QCOMPARE(transport.requests, 1);
+    WeatherService restored(nullptr, file, &transport, [&] { return now; }, 20);
+    QVERIFY(restored.enabled()); QVERIFY(restored.raining());
+    now += 3601; transport.stalled = true; service.refresh();
+    QTRY_VERIFY(service.status().startsWith("Offline"));
+    QVERIFY(service.raining());
+    now += 3600; QVERIFY(!service.raining());
+    transport.stalled = false; transport.response = "invalid"; service.refresh();
+    QTest::qWait(30); QVERIFY(!service.raining());
+    transport.response = R"({"current":{"rain":1,"showers":0}})"; service.refresh();
+    QTRY_VERIFY(service.raining());
+    now += 3601; transport.response = R"({"current":{"rain":0,"showers":0}})"; service.refresh();
+    QTRY_VERIFY(!service.raining());
+    QCOMPARE(environment.atmosphere(), EnvironmentalStateManager::scheduled(QTime::currentTime()));
+    service.setLocation(12.3, 45.6);
+    QCOMPARE(restored.latitude(), 12.3); QCOMPARE(restored.longitude(), 45.6);
+    service.setEnabled(false); QVERIFY(!restored.enabled());
+}
 void CoreTests::weatherResponses() {
     bool rain = false;
     QVERIFY(WeatherService::parse(R"({"current":{"rain":1.2,"showers":0}})", rain));

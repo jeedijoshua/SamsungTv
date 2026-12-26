@@ -29,5 +29,4 @@ QtObject {
     readonly property int typeBody: 17
     readonly property int typeTitle: 24
     readonly property int typeDisplay: 40
-    readonly property string fontFamily: Qt.application.font.family
 }

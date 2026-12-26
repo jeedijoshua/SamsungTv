@@ -19,12 +19,12 @@ bool RemoteInput::eventFilter(QObject *, QEvent *event) {
     case Qt::Key_MediaNext: name = "next"; break;
     case Qt::Key_MediaPrevious: name = "previous"; break;
     case Qt::Key_I: name = "inputs"; break;
-    case Qt::Key_M: name = "mute"; break;
+    case Qt::Key_M: case Qt::Key_VolumeMute: name = "mute"; break;
     case Qt::Key_C: name = "control"; break;
     case Qt::Key_O: name = "organize"; break;
     case Qt::Key_F: name = "fullscreen"; break;
-    case Qt::Key_Plus: case Qt::Key_Equal: name = "volumeUp"; break;
-    case Qt::Key_Minus: name = "volumeDown"; break;
+    case Qt::Key_Plus: case Qt::Key_Equal: case Qt::Key_VolumeUp: name = "volumeUp"; break;
+    case Qt::Key_Minus: case Qt::Key_VolumeDown: name = "volumeDown"; break;
     default: return false;
     }
     emit action(name);

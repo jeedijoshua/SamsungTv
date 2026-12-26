@@ -18,7 +18,7 @@ Window {
     property bool dev: developmentMode
     property string clockText: Qt.formatTime(new Date(), "hh:mm")
     property var rows: rowsFor(page)
-    onPageChanged: { overlay.hide(); if (page === "controlCentre" || page === "quickSettings") overlay.show() }
+    onPageChanged: { if (page !== "home" && page !== "applications") clockFocused = false; overlay.hide(); if (page === "controlCentre" || page === "quickSettings") overlay.show() }
     property var controlRows: [
         {title:"Wi-Fi", value:backend.wifiEnabled ? "On · demo" : "Off · demo", action:"wifi"},
         {title:"Ethernet", value:controls.ethernetStatus},
@@ -160,11 +160,11 @@ Window {
             else if (action === "right") dialogChoice = 1
             else if (action === "select") confirmDialog()
             else if (action === "back") cancelDialog()
-            else if (action === "home") { cancelDialog(); overlay.hide(); navigation.home() }
+            else if (action === "home") { clockFocused = false; cancelDialog(); overlay.hide(); navigation.home() }
             return
         }
         if (action === "control") { overlay.toggle(); return }
-        if (action === "inputs") { overlay.hide(); navigation.go("inputs"); return }
+        if (action === "inputs") { clockFocused = false; overlay.hide(); navigation.go("inputs"); return }
         if (action === "home") { clockFocused = false; overlay.hide(); launchVeil.cancel(); lastLaunchedId = ""; organizing = false; navigation.home(); return }
         if (action === "mute") { backend.toggleMute(); return }
         if (action === "volumeUp") { backend.volumeStep(5); return }
@@ -183,6 +183,7 @@ Window {
             if (action === "down" || action === "back") { clockFocused = false; return }
             if (action === "left" || action === "right" || action === "up") return
         }
+        if (action === "playPause" || action === "next" || action === "previous") { backend.playbackUnavailable(); return }
         if (action === "up" && (page === "home" || page === "applications") && navigation.index < 6) { clockFocused = true; return }
         if (page === "boot") { if (action === "select" || action === "back") navigation.home(); return }
         if (action === "back") {

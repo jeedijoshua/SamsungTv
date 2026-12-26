@@ -41,6 +41,7 @@ public:
     Q_INVOKABLE void openMedia(const QString &id);
     Q_INVOKABLE void powerAction(const QString &id);
     Q_INVOKABLE void clearMessage();
+    Q_INVOKABLE void playbackUnavailable() { announce(QStringLiteral("Playback unavailable · no media runtime installed")); }
 signals:
     void changed();
 private:

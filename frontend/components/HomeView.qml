@@ -22,7 +22,7 @@ Item {
         color: "#71242135"
         border.color: "#647d7381"
         clip: true
-        Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: "#462f293c" } GradientStop { position: 1; color: "#1b111321" } } }
+        Rectangle { anchors.fill: parent; radius: parent.radius; gradient: Gradient { GradientStop { position: 0; color: "#462f293c" } GradientStop { position: 1; color: "#1b111321" } } }
         Column {
             x: 31 * unit; anchors.verticalCenter: parent.verticalCenter
             spacing: 11 * unit; width: parent.width - 360 * unit

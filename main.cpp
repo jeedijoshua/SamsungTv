@@ -9,6 +9,11 @@
 #include <QElapsedTimer>
 #include <QVariant>
 #include <algorithm>
+#include <sys/resource.h>
+#include <QTemporaryDir>
+#ifdef Q_OS_MACOS
+#include <mach/mach.h>
+#endif
 #include "core/Navigation.h"
 #include "core/EnvironmentalStateManager.h"
 #include "core/ApplicationManager.h"
@@ -23,24 +28,35 @@
 #include "services/WeatherService.h"
 
 int main(int argc, char *argv[]) {
+    QElapsedTimer startupClock; startupClock.start();
     QGuiApplication app(argc, argv);
     const int fontId = QFontDatabase::addApplicationFont(QStringLiteral(":/assets/fonts/Inter-Variable.ttf"));
     if (fontId >= 0) app.setFont(QFontDatabase::applicationFontFamilies(fontId).first());
     app.setApplicationName("KantOS");
     app.setOrganizationName("KantOS");
+    QTemporaryDir validationSettings;
+    bool automated = false;
+    for (const auto &arg : app.arguments())
+        automated |= arg.startsWith("--capture") || arg.contains("smoke") || arg == "--measure" || arg == "--stability";
 
     auto mock = std::make_shared<MockServices>();
     Backend backend(mock, mock, mock, mock, mock, mock, mock, mock, mock, mock);
-    EnvironmentalStateManager environment;
-    WeatherService weather;
+    EnvironmentalStateManager environment(nullptr, automated ? validationSettings.filePath("environment.ini") : QString());
+    WeatherService weather(nullptr, automated ? validationSettings.filePath("weather.ini") : QString());
     QObject::connect(&weather, &WeatherService::changed, &environment, [&] { environment.setWeatherRain(weather.raining()); });
     environment.setWeatherRain(weather.raining());
     Navigation navigation;
-    ApplicationManager applications;
+    ApplicationManager applications(nullptr, automated ? validationSettings.filePath("applications.ini") : QString());
     ScreenSharingService sharing;
     SystemControls controls;
     PhonePairingService phonePairing;
-    UserPreferences preferences;
+    QTemporaryDir measurementSettings;
+    const bool measuring = app.arguments().contains("--measure");
+    const bool animationCheck = app.arguments().contains("--animation-smoke");
+    UserPreferences preferences(nullptr, automated ? measurementSettings.filePath("preferences.ini") : QString());
+    if (measuring) {
+        for (const auto &arg : app.arguments()) if (arg.startsWith("--profile=")) preferences.setGraphicsQuality(arg.mid(10).toInt());
+    }
     if (app.arguments().contains(QStringLiteral("--video-smoke"))) {
         const int previousQuality = preferences.graphicsQuality();
         const bool previousMotion = preferences.reducedMotion();
@@ -73,12 +89,81 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("overlay", &overlay);
     engine.rootContext()->setContextProperty("developmentMode", app.arguments().contains(QStringLiteral("--dev")));
 #ifdef KANTOS_MULTIMEDIA
+    // AVFoundation creates an AppKit display link and aborts without a macOS GUI session.
+    // Do not instantiate it on headless QPA platforms; retain the layered fallback.
+#ifdef Q_OS_MACOS
+    engine.rootContext()->setContextProperty("videoWallpaperAvailable", QGuiApplication::platformName() == QStringLiteral("cocoa"));
+#else
     engine.rootContext()->setContextProperty("videoWallpaperAvailable", true);
+#endif
 #else
     engine.rootContext()->setContextProperty("videoWallpaperAvailable", false);
 #endif
     engine.load(QUrl(QStringLiteral("qrc:/Main.qml")));
     if (engine.rootObjects().isEmpty()) return 1;
+    if (animationCheck) {
+        navigation.home(); preferences.setGraphicsQuality(0);
+        auto passed = std::make_shared<bool>(true);
+        auto *surface = engine.rootObjects().first()->findChild<QObject *>("wallpaperSurface");
+        QTimer::singleShot(500, &app, [&, surface, passed] {
+            *passed &= surface && !surface->property("videoActive").toBool() && !surface->property("layersRunning").toBool();
+            preferences.setGraphicsQuality(1);
+        });
+        QTimer::singleShot(1000, &app, [&, surface, passed] {
+            *passed &= surface && !surface->property("videoActive").toBool() && surface->property("layersRunning").toBool();
+            preferences.setReducedMotion(true);
+        });
+        QTimer::singleShot(1500, &app, [&, surface, passed] {
+            *passed &= surface && !surface->property("videoActive").toBool() && !surface->property("layersRunning").toBool();
+            preferences.setReducedMotion(false); preferences.setGraphicsQuality(2);
+        });
+        QTimer::singleShot(5000, Qt::PreciseTimer, &app, [&, surface, passed] {
+            *passed &= surface && (surface->property("videoActive").toBool() || surface->property("layersRunning").toBool());
+            overlay.show();
+        });
+        QTimer::singleShot(5100, Qt::PreciseTimer, &app, [&, passed] {
+            auto *centre = engine.rootObjects().first()->findChild<QObject *>("controlCentreOverlay");
+            qInfo() << "ANIMATION opening opacity" << (centre ? centre->property("opacity") : QVariant());
+            *passed &= centre && centre->property("opacity").toDouble() > 0 && centre->property("opacity").toDouble() < 1;
+            overlay.hide(); // Interrupt the opening animation.
+        });
+        QTimer::singleShot(5500, Qt::PreciseTimer, &app, [&, passed] {
+            auto *centre = engine.rootObjects().first()->findChild<QObject *>("controlCentreOverlay");
+            qInfo() << "ANIMATION closed opacity" << (centre ? centre->property("opacity") : QVariant());
+            *passed &= centre && centre->property("opacity").toDouble() == 0;
+            preferences.setReducedMotion(true); overlay.show();
+        });
+        QTimer::singleShot(5600, Qt::PreciseTimer, &app, [&, passed] {
+            auto *centre = engine.rootObjects().first()->findChild<QObject *>("controlCentreOverlay");
+            qInfo() << "ANIMATION reduced opacity" << (centre ? centre->property("opacity") : QVariant());
+            *passed &= centre && centre->property("opacity").toDouble() == 1;
+            qInfo() << "ANIMATION profiles, reduced motion, interrupted Control Centre" << (*passed ? "passed" : "failed");
+            app.exit(*passed ? 0 : 4);
+        });
+    }
+    if (measuring) {
+        navigation.home();
+        auto frameClock = std::make_shared<QElapsedTimer>();
+        auto frames = std::make_shared<QVector<qint64>>();
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+        QObject::connect(window, &QQuickWindow::frameSwapped, &app, [&, frameClock, frames] {
+            if (!frameClock->isValid()) { qInfo() << "MEASURE firstFrameMs" << startupClock.elapsed(); frameClock->start(); }
+            else frames->append(frameClock->restart());
+        });
+        QTimer::singleShot(30000, &app, [&, frames] {
+            struct rusage usage{}; getrusage(RUSAGE_SELF, &usage);
+            qInfo() << "MEASURE profile" << preferences.graphicsQuality() << "elapsedMs" << startupClock.elapsed()
+                    << "userCPUSeconds" << usage.ru_utime.tv_sec + usage.ru_utime.tv_usec / 1000000.0
+                    << "systemCPUSeconds" << usage.ru_stime.tv_sec + usage.ru_stime.tv_usec / 1000000.0 << "maxRSS" << usage.ru_maxrss;
+#ifdef Q_OS_MACOS
+            mach_task_basic_info_data_t info{}; mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
+            if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&info), &count) == KERN_SUCCESS)
+                qInfo() << "MEASURE residentBytes" << info.resident_size;
+#endif
+            if (!frames->isEmpty()) { std::sort(frames->begin(), frames->end()); qInfo() << "MEASURE frameIntervals" << frames->size() << "median" << frames->at(frames->size()/2) << "p95" << frames->at(int((frames->size()-1)*0.95)); }
+            app.quit();
+        });
+    }
     for (const auto &argument : app.arguments()) {
         if (argument.startsWith(QStringLiteral("--capture-screen=")))
             navigation.go(argument.mid(QStringLiteral("--capture-screen=").size()));
@@ -142,7 +227,7 @@ int main(int argc, char *argv[]) {
             });
         }
         const QStringList screens = {"home", "applications", "controlCentre", "quickSettings", "sharing", "inputs", "media", "settings",
-                                     "network", "picture", "environmentSchedule", "sound", "storage", "system", "security", "remoteDevices", "power"};
+                                     "network", "picture", "environmentSchedule", "weather", "sound", "storage", "system", "security", "remoteDevices", "power"};
         auto step = std::make_shared<int>(0);
         auto timer = new QTimer(&app);
         timer->setInterval(80);
@@ -188,9 +273,63 @@ int main(int argc, char *argv[]) {
             passed = passed && action("back") && navigation.screen() == QStringLiteral("home") && navigation.index() == 6;
             passed = passed && action("control") && action("control") && action("control") && overlay.open();
             passed = passed && action("home") && !overlay.open() && navigation.screen() == QStringLiteral("home");
+            action("up"); action("inputs");
+            passed &= navigation.screen() == "inputs" && !root->property("clockFocused").toBool();
+            action("home"); action("up"); action("select");
+            for (int i=0; i<7; ++i) action("down");
+            action("select");
+            passed &= navigation.screen() == "picture" && !root->property("clockFocused").toBool();
+            const QList<QPair<QString, int>> routes = {{"settings",8}, {"network",3}, {"picture",7}, {"environmentSchedule",5}, {"weather",6}, {"sound",3}, {"storage",2}, {"system",3}, {"security",4}, {"remoteDevices",6}, {"power",3}, {"sharing",7}, {"media",3}, {"inputs",4}};
+            QElapsedTimer dispatch; dispatch.start();
+            for (const auto &route : routes) {
+                navigation.go(route.first);
+                for (int i=0; i<20; ++i) action("down");
+                passed &= navigation.index() == route.second - 1;
+                for (int i=0; i<20; ++i) action("up");
+                passed &= navigation.index() == 0;
+            }
+            qInfo() << "Navigation dispatch 560 actions elapsed microseconds" << dispatch.nsecsElapsed()/1000;
+            root->setProperty("pendingPower", "Restart");
+            const QString modalRoute = navigation.screen();
+            action("inputs"); action("down"); action("control");
+            passed &= navigation.screen() == modalRoute && !overlay.open();
+            action("back"); passed &= root->property("pendingPower").toString().isEmpty();
             qInfo() << "QML interaction smoke:" << (passed ? "passed" : "failed");
             app.exit(passed ? 0 : 3);
         });
+    }
+    if (app.arguments().contains(QStringLiteral("--stability"))) {
+        const int previousQuality = preferences.graphicsQuality();
+        QObject::connect(&app, &QCoreApplication::aboutToQuit, &preferences, [&preferences, previousQuality] { preferences.setGraphicsQuality(previousQuality); });
+        auto elapsed = std::make_shared<QElapsedTimer>(); elapsed->start();
+        auto steps = std::make_shared<int>(0);
+        auto frames = std::make_shared<QVector<qint64>>();
+        auto frameClock = std::make_shared<QElapsedTimer>();
+        QObject::connect(qobject_cast<QQuickWindow *>(engine.rootObjects().first()), &QQuickWindow::frameSwapped, &app, [frames, frameClock] {
+            if (frameClock->isValid()) frames->append(frameClock->restart()); else frameClock->start();
+        });
+        auto timer = new QTimer(&app); timer->setInterval(100);
+        navigation.home();
+        QObject::connect(timer, &QTimer::timeout, &app, [&, elapsed, steps, timer, frames] {
+            const auto ms = elapsed->elapsed();
+            preferences.setGraphicsQuality(qMin(2, int(ms / 300000)));
+            auto *root = engine.rootObjects().first();
+            const QStringList actions = {"home", "up", "select", "down", "back", "down", "right", "select", "back", "inputs", "down", "select", "home", "control", "control"};
+            QMetaObject::invokeMethod(root, "handleAction", Q_ARG(QVariant, QVariant(actions.at((*steps)++ % actions.size()))));
+            if (*steps % 600 == 0 || ms >= 900000) {
+                struct rusage usage{}; getrusage(RUSAGE_SELF, &usage);
+                qInfo() << "STABILITY" << ms << "ms actions" << *steps << "profile" << preferences.graphicsQuality()
+                        << "maxRSS" << usage.ru_maxrss << "userSeconds" << usage.ru_utime.tv_sec << "systemSeconds" << usage.ru_stime.tv_sec;
+#ifdef Q_OS_MACOS
+                mach_task_basic_info_data_t info{}; mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
+                if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&info), &count) == KERN_SUCCESS)
+                    qInfo() << "STABILITY residentBytes" << info.resident_size;
+#endif
+                if (!frames->isEmpty()) { std::sort(frames->begin(), frames->end()); qInfo() << "STABILITY frames" << frames->size() << "median" << frames->at(frames->size()/2) << "p95" << frames->at(int((frames->size()-1)*0.95)); frames->clear(); }
+            }
+            if (ms >= 900000) { timer->stop(); app.quit(); }
+        });
+        timer->start();
     }
     return app.exec();
 }
