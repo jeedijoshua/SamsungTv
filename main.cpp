@@ -245,7 +245,7 @@ int main(int argc, char *argv[]) {
     if (app.arguments().contains(QStringLiteral("--capture-long-date"))) {
         navigation.home();
         QTimer::singleShot(500, &app, [&engine]() {
-            if (auto *header = engine.rootObjects().first()->findChild<QObject *>("clockDateHeader"))
+            if (auto *header = engine.rootObjects().first()->findChild<QObject *>("globalHeader"))
                 header->setProperty("dateText", QStringLiteral("Donnerstag, 26. Dezember 2026 · Mitteleuropäische Zeit"));
         });
     }
@@ -336,9 +336,11 @@ int main(int argc, char *argv[]) {
         QTimer::singleShot(100, timer, [timer]() { timer->start(); });
     }
     if (app.arguments().contains(QStringLiteral("--interaction-smoke"))) {
-        QTimer::singleShot(1100, &app, [&app, &engine, &navigation, &overlay, &environment]() {
+        QTimer::singleShot(1100, &app, [&app, &engine, &navigation, &overlay, &environment, &applications]() {
             QObject *root = engine.rootObjects().first();
             auto *wallpaper = root->findChild<QObject *>("wallpaperSurface");
+            auto *globalHeader = root->findChild<QObject *>("globalHeader");
+            auto *notification = root->findChild<QObject *>("notificationOverlay");
             const auto action = [root](const char *name) {
                 return QMetaObject::invokeMethod(root, "handleAction", Q_ARG(QVariant, QVariant(QString::fromLatin1(name))));
             };
@@ -354,7 +356,8 @@ int main(int argc, char *argv[]) {
             action("down");
             action("down");
             for (int i=0; i<4; ++i) action("right");
-            bool passed = heroRetained && wallpaper;
+            bool passed = heroRetained && wallpaper && globalHeader && notification;
+            if (notification) passed &= notification->property("y").toDouble() >= 86.0;
             passed &= clockOpened && clockRestored && action("select") && navigation.screen() == QStringLiteral("sharing");
             passed = passed && action("control") && overlay.open();
             passed = passed && action("down") && overlay.index() == 1;
@@ -389,11 +392,32 @@ int main(int argc, char *argv[]) {
             QElapsedTimer dispatch; dispatch.start();
             for (const auto &route : routes) {
                 navigation.go(route.first);
+                QCoreApplication::processEvents();
+                const int expectedTab = route.first == "inputs" || route.first == "sharing" ? 2 :
+                    route.first == "media" ? 3 : 4;
+                passed &= globalHeader && globalHeader->property("tabIndex").toInt() == expectedTab;
                 for (int i=0; i<20; ++i) action("down");
                 passed &= navigation.index() == route.second - 1;
                 for (int i=0; i<20; ++i) action("up");
                 passed &= navigation.index() == 0;
             }
+            navigation.go(QStringLiteral("settings"));
+            navigation.setIndex(0, 8);
+            action("up");
+            passed &= root->property("headerZone").toString() == QStringLiteral("status") && root->property("clockFocused").toBool();
+            action("select");
+            passed &= overlay.open();
+            action("back");
+            passed &= !overlay.open() && root->property("clockFocused").toBool();
+            action("left"); action("left"); action("select");
+            passed &= navigation.screen() == QStringLiteral("media") && globalHeader->property("tabIndex").toInt() == 3;
+            action("down"); action("back");
+            passed &= navigation.screen() == QStringLiteral("settings") && navigation.index() == 0;
+            applications.launch(QStringLiteral("netflix"));
+            QCoreApplication::processEvents();
+            passed &= notification && !notification->property("message").toString().isEmpty() &&
+                notification->property("y").toDouble() >= 86.0;
+            applications.clearMessage();
             qInfo() << "Navigation dispatch 560 actions elapsed microseconds" << dispatch.nsecsElapsed()/1000;
             root->setProperty("pendingPower", "Restart");
             const QString modalRoute = navigation.screen();

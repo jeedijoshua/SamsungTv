@@ -25,12 +25,19 @@ Item {
         width: parent.width; height: Design.ThemeTokens.tileHeight * unit
         radius: Design.ThemeTokens.radiusMedium * unit; clip: true
         color: Design.ThemeTokens.panel
-        Image {
-            anchors.fill: parent
-            source: tile.app ? "qrc:/assets/icons/" + tile.app.id + ".svg" : ""
-            sourceSize.width: 320; sourceSize.height: 200
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true; cache: true; smooth: tile.quality !== 0
+        Rectangle {
+            anchors.centerIn: parent; width: 78 * unit; height: width; radius: width / 2
+            color: Design.ThemeTokens.row
+            border.width: 1; border.color: Design.ThemeTokens.edge
+            Image {
+                anchors.centerIn: parent; width: 67 * unit; height: width
+                source: tile.app ? (["netflix","youtube","jiohotstar","primevideo","browser","photos"].indexOf(tile.app.id) >= 0
+                                   ? Design.IconRegistry.application(tile.app.id)
+                                   : Design.IconRegistry.source(tile.app.id)) : ""
+                sourceSize.width: 160; sourceSize.height: 160
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true; cache: true; smooth: tile.quality !== 0
+            }
         }
         Rectangle {
             anchors.fill: parent; radius: parent.radius

@@ -6,6 +6,8 @@
 | `assets/wallpaper/*.svg` | Original KantOS artwork made for this repository | No third-party imagery. Project owner controls future outbound licensing. |
 | `assets/system/*.svg` | Original KantOS line icon family made for this repository | No third-party icon pack. Project owner controls future outbound licensing. |
 | `assets/icons/*.svg` | Original application nameplates and system line icons made for this repository | Brand names identify the intended apps; these are not official logos. Project owner controls future outbound licensing of the original artwork. |
+| `assets/app-icons/*.svg` | Original compact vector artwork drawn for this repository | Referential application colors and simple icon geometry; no official asset files were copied. Brand trademark review is still required before distribution. |
+| `assets/hero/*.svg` | Original abstract vector artwork drawn for this repository | Separate locally bundled hero backgrounds; no third-party imagery. |
 
 The icon filenames and UI labels identify intended application integrations. They are not official logos and do not imply endorsement or working service playback. Netflix, YouTube, JioHotstar, Prime Video, and Google Photos remain subject to their owners' trademarks and distribution terms. The [Netflix brand terms](https://brand.netflix.com/en/terms/) and [Google brand guidance](https://about.google/brand-resource-center/guidance/) were reviewed; redistribution rights for official logos were not established, so KantOS bundles original alternatives. The browser nameplate says Web Browser because no Google Chrome runtime is installed. Do not replace these assets with official marks without a rights review.
 

@@ -1,6 +1,6 @@
 # KantOS visual and motion system
 
-The shell uses the original cottage landscape, Twilight Glass surfaces, and bundled Inter typography. The Home route has a unified header, selected-app hero, seven-card application dock, six quick tools, and a compact footer. The complete 12-app library retains the configurable six-column arrangement. tvOS informs spacing and remote interaction; no Apple assets, fonts, or code are bundled. `ThemeTokens.qml` supplies shared colors and geometry; `MotionTokens.qml` supplies motion timing.
+The shell uses the original cottage landscape, Twilight Glass surfaces, and bundled Inter typography. A single root-owned `GlobalHeader` remains mounted on normal shell routes. Home has a selected-app hero, seven-card dock, six quick tools, and compact footer; the 12-app library retains the configurable six-column arrangement. tvOS informs spacing and remote interaction; no Apple assets, fonts, or code are bundled. `ThemeTokens.qml` supplies shared colors and geometry, `MotionTokens.qml` supplies motion timing, and `IconRegistry.qml` maps semantic icons to local SVGs.
 
 Home's fixed dock exposes six named applications and an Apps library entry. Library tiles use the original local nameplates. `FocusSurface`, `ApplicationTile`, `SystemIcon`, `ToggleControl`, `VolumeSlider`, `NotificationOverlay`, and `SystemDialog` provide repeated behavior. The Control Centre is modal and does not change route history; Back restores the underlying focus.
 

@@ -15,7 +15,7 @@ Item {
         x: Design.ThemeTokens.safe * unit; y: 157 * unit; width: parent.width - 2 * x; height: 164 * unit
         radius: Design.ThemeTokens.radiusLarge * unit; color: Design.ThemeTokens.panel; border.color: Design.ThemeTokens.edge
         SystemIcon { x: 24 * unit; y: 30 * unit; width: 54 * unit; height: 54 * unit; symbol: "sharing" }
-        Text { x: 96 * unit; y: 27 * unit; text: service.receiverName; color: Design.ThemeTokens.text; font.pixelSize: 25 * unit; font.weight: Font.DemiBold }
+        Text { x: 96 * unit; y: 27 * unit; text: service.receiverName.replace("KiranLillyMinnu♡ ", ""); color: Design.ThemeTokens.text; font.pixelSize: 25 * unit; font.weight: Font.DemiBold }
         Text { x: 96 * unit; y: 65 * unit; text: "Desktop receiver simulation · no network discovery"; color: Design.ThemeTokens.muted; font.pixelSize: 14 * unit }
         Rectangle { x: 96 * unit; y: 106 * unit; width: 11 * unit; height: 11 * unit; radius: 6 * unit; color: service.discoverable ? "#9ad3c2" : "#c5a29b" }
         Text { x: 117 * unit; y: 100 * unit; text: service.state; color: Design.ThemeTokens.text; font.pixelSize: 17 * unit; font.weight: Font.Medium }
@@ -50,7 +50,7 @@ Item {
                 {title:"Simulate incoming device", detail:"Local test only", icon:"devices"},
                 {title:"Approve request", detail:service.state === "Awaiting authorization · demo" ? "Pending" : "No request", icon:"check"},
                 {title:"Reject or disconnect", detail:service.deviceName || "No device", icon:"power"},
-                {title:"Pairing", detail:"No code in demo mode", icon:"shield"},
+                {title:"Pairing", detail:"No code in demo mode", icon:"remote"},
                 {title:"Privacy", detail:"No network listener", icon:"shield"}
             ]
             delegate: FocusSurface {

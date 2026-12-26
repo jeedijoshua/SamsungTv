@@ -11,6 +11,7 @@ Window {
     property string page: navigation.screen
     property bool clockFocused: false
     property string homeZone: "dock"
+    property string headerZone: "content"
     property int dockIndex: 0
     property int toolIndex: 0
     property int heroActionIndex: 0
@@ -25,10 +26,17 @@ Window {
     property bool dev: developmentMode
     Binding { target: Design.ThemeTokens; property: "environmentMode"; value: environment.atmosphere }
     property var rows: rowsFor(page)
+    function tabFor(screen) {
+        if (screen === "home" || screen === "applications") return 0
+        if (screen === "streaming") return 1
+        if (screen === "inputs" || screen === "sharing") return 2
+        if (screen === "media") return 3
+        return 4
+    }
     onPageChanged: {
-        if (page !== "home" && page !== "applications" && page !== "streaming") clockFocused = false
-        if (page === "home" || page === "applications") tabIndex = 0
-        else if (page === "streaming") tabIndex = 1
+        clockFocused = false
+        tabIndex = tabFor(page)
+        if (page !== "home") headerZone = "content"
         overlay.hide()
         if (page === "controlCentre" || page === "quickSettings") overlay.show()
     }
@@ -89,7 +97,7 @@ Window {
             {title:"Mute", value:backend.muted ? "On · demo" : "Off · demo", action:"mute"},
             {title:"Audio device", value:"Unavailable"}]
         case "storage": return [{title:"Capacity", value:"Unavailable · no storage adapter"}, {title:"Media library", route:"media"}]
-        case "system": return [{title:"Software", value:"KiranLillyMinnu♡"}, {title:"Date & time", route:"dateTime"}, {title:"Platform", value:"macOS development"}, {title:"Target", value:"ARMv7 · untested"}]
+        case "system": return [{title:"Software", value:"Development build"}, {title:"Date & time", route:"dateTime"}, {title:"Platform", value:"macOS development"}, {title:"Target", value:"ARMv7 · untested"}]
         case "dateTime": return [
             {title:"Time format", value:["System locale", "12-hour", "24-hour"][preferences.timeFormat], action:"timeFormat"},
             {title:"Date format", value:["Weekday and month", "Locale short", "Locale long"][preferences.dateFormat], action:"dateFormat"},
@@ -156,12 +164,14 @@ Window {
     function selectHeaderTab(index) {
         tabIndex = index
         clockFocused = false
-        homeZone = "tabs"
+        if (page === "home") homeZone = "tabs"
         if (index === 0) navigation.home()
         else if (index === 1) navigation.go("streaming")
         else if (index === 2) navigation.go("inputs")
         else if (index === 3) navigation.go("media")
         else navigation.go("settings")
+        if (page !== "home") headerZone = "tabs"
+        else homeZone = "tabs"
     }
     function activateTool(index) {
         toolIndex = index
@@ -262,21 +272,21 @@ Window {
             clockFocused = homeZone === "status"
             return
         }
-        if ((page === "applications" || page === "streaming") && homeZone === "tabs") {
+        if (headerZone === "tabs") {
             if (action === "left") tabIndex = Math.max(0, tabIndex - 1)
-            else if (action === "right") { if (tabIndex === 4) { homeZone = "status"; clockFocused = true } else tabIndex++ }
+            else if (action === "right") { if (tabIndex === 4) { headerZone = "status"; clockFocused = true } else tabIndex++ }
             else if (action === "select") selectHeaderTab(tabIndex)
-            else if (action === "down" || action === "back") homeZone = "dock"
+            else if (action === "down" || action === "back") headerZone = "content"
             return
         }
-        if (clockFocused && !overlay.open) {
+        if (headerZone === "status") {
             if (action === "select") { overlay.show(); return }
-            if (action === "down" || action === "back") { clockFocused = false; homeZone = "dock"; return }
-            if (action === "left") { clockFocused = false; homeZone = "tabs"; tabIndex = 4; return }
+            if (action === "down" || action === "back") { clockFocused = false; headerZone = "content"; return }
+            if (action === "left") { clockFocused = false; headerZone = "tabs"; tabIndex = 4; return }
             if (action === "left" || action === "right" || action === "up") return
         }
         if (action === "playPause" || action === "next" || action === "previous") { backend.playbackUnavailable(); return }
-        if (action === "up" && (page === "applications" || page === "streaming") && navigation.index < 6) { clockFocused = true; homeZone = "status"; return }
+        if (action === "up" && page !== "boot" && navigation.index < (page === "applications" || page === "streaming" ? 6 : 1)) { clockFocused = true; headerZone = "status"; return }
         if (page === "boot") { if (action === "select" || action === "back") navigation.home(); return }
         if (action === "back") {
             if (organizing) organizing = false
@@ -330,26 +340,15 @@ Window {
     Timer { interval: 15000; running: page === "boot"; repeat: false; onTriggered: navigation.home() }
     Item {
         anchors.fill: parent; visible: page !== "boot"
-        HomeHeader {
-            id: homeHeader
-            visible: page === "home" || page === "applications" || page === "streaming"
-            unit: root.u; focusZone: root.homeZone
+        GlobalHeader {
+            id: globalHeader
+            unit: root.u; focusZone: root.page === "home" ? root.homeZone : root.headerZone
             tabIndex: root.tabIndex
             reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality
             timeText: clockService.timeText; dateText: clockService.dateText
             wifiEnabled: backend.wifiEnabled; rain: weather.raining
             onTabSelected: function(index) { root.selectHeaderTab(index) }
-            onStatusSelected: { root.homeZone = "status"; root.clockFocused = true; overlay.show() }
-        }
-        Text { visible: !homeHeader.visible; x: Design.ThemeTokens.safe * u; y: 31 * u; text: "KiranLillyMinnu♡"; color: Design.ThemeTokens.text; font.pixelSize: 17 * u; font.letterSpacing: 0; font.weight: Font.DemiBold }
-        ClockDateHeader {
-            id: clockHeader
-            visible: !homeHeader.visible
-            anchors.right: parent.right; anchors.rightMargin: Design.ThemeTokens.safe * u; y: 18 * u
-            unit: root.u; focused: root.clockFocused
-            reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality
-            timeText: clockService.timeText; dateText: clockService.dateText; wifiEnabled: backend.wifiEnabled
-            onActivated: { root.clockFocused = true; overlay.show() }
+            onStatusSelected: { if (root.page === "home") root.homeZone = "status"; else root.headerZone = "status"; root.clockFocused = true; overlay.show() }
         }
         ScreenTransition {
             route: root.page; reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality
@@ -392,7 +391,7 @@ Window {
         onDismissed: overlay.hide()
     }
     LaunchVeil { id: launchVeil; reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality }
-    NotificationOverlay { message: applications.message || backend.message; unit: root.u; reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality }
+    NotificationOverlay { message: overlay.open || root.dialogOpen ? "" : (applications.message || backend.message); unit: root.u; reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality }
     SystemDialog {
         open: root.dialogOpen
         heading: root.pendingPower ? root.pendingPower + "?" : "Allow this device?"

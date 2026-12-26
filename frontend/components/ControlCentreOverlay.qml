@@ -30,7 +30,7 @@ Item {
         Behavior on x { NumberAnimation { duration: Design.MotionTokens.duration(centre.open ? Design.MotionTokens.panel : Design.MotionTokens.panelClose, centre.reducedMotion, centre.quality); easing.type: Design.MotionTokens.easing } }
         MouseArea { anchors.fill: parent; onClicked: {} }
         Text { x: 21 * unit; y: 19 * unit; text: "Control Centre"; color: Design.ThemeTokens.text; font.pixelSize: 23 * unit; font.weight: Font.DemiBold }
-        Text { x: 22 * unit; y: 52 * unit; text: "KiranLillyMinnu♡ · Preview"; color: Design.ThemeTokens.muted; font.pixelSize: 11 * unit }
+        Text { x: 22 * unit; y: 52 * unit; text: "System controls · demo"; color: Design.ThemeTokens.muted; font.pixelSize: 11 * unit }
         Row {
             x: 18 * unit; y: 87 * unit; spacing: 8 * unit
             Repeater {

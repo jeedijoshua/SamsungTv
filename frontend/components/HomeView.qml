@@ -21,10 +21,10 @@ Item {
     readonly property var tools: [
         {title:"HDMI 1", subtitle:inputName === "HDMI 1" ? "Selected · demo" : "Unverified", icon:"inputs"},
         {title:"HDMI 2", subtitle:inputName === "HDMI 2" ? "Selected · demo" : "Unverified", icon:"inputs"},
-        {title:"Live TV", subtitle:"Unavailable", icon:"display"},
-        {title:"Media Player", subtitle:"Demo media", icon:"display"},
+        {title:"Live TV", subtitle:"Unavailable", icon:"livetv"},
+        {title:"Media Player", subtitle:"Demo media", icon:"media"},
         {title:"Screen Mirroring", subtitle:sharingStatus, icon:"sharing"},
-        {title:"Settings", subtitle:"System controls", icon:"devices"}
+        {title:"Settings", subtitle:"System controls", icon:"settings"}
     ]
     signal activated(string id)
     signal appsActivated()
@@ -86,11 +86,21 @@ Item {
             Image {
                 id: heroArt
                 anchors.fill: parent
-                source: home.selectedApp ? "qrc:/assets/icons/" + home.selectedApp.id + ".svg" : "qrc:/assets/system/devices.svg"
+                source: Design.IconRegistry.hero(home.selectedApp ? home.selectedApp.id : "apps")
                 sourceSize.width: 768; sourceSize.height: 432
                 fillMode: Image.PreserveAspectCrop; cache: true; asynchronous: true
                 onSourceChanged: artReveal.restart()
                 NumberAnimation { id: artReveal; target: heroArt; property: "opacity"; from: 0.35; to: 1; duration: Design.MotionTokens.duration(220, home.reducedMotion, home.quality) }
+            }
+            Rectangle {
+                anchors.centerIn: parent; width: 150 * unit; height: width; radius: width / 2
+                color: "#49303b59"; border.width: 1; border.color: "#65e7be91"
+            }
+            Image {
+                anchors.centerIn: parent; width: 119 * unit; height: width
+                source: Design.IconRegistry.application(home.selectedApp ? home.selectedApp.id : "apps")
+                sourceSize.width: 256; sourceSize.height: 256
+                fillMode: Image.PreserveAspectFit; asynchronous: true; cache: true
             }
             Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.width: 1; border.color: Design.ThemeTokens.edge }
         }
@@ -113,11 +123,13 @@ Item {
                 }
                 Rectangle {
                     x: (parent.width - width) / 2; y: 16 * unit; width: 82 * unit; height: width; radius: width / 2
-                    color: Design.ThemeTokens.panelStrong; clip: true
+                    color: dockCard.current ? Design.ThemeTokens.panelStrong : Design.ThemeTokens.row
+                    clip: true
+                    border.width: 1; border.color: dockCard.current ? "#75e7be91" : Design.ThemeTokens.edge
                     Image {
-                        anchors.fill: parent; anchors.margins: 8 * unit
-                        source: index === 6 ? "qrc:/assets/system/devices.svg" : "qrc:/assets/icons/" + home.dockIds[index] + ".svg"
-                        sourceSize.width: 192; sourceSize.height: 192
+                        anchors.fill: parent; anchors.margins: 5 * unit
+                        source: Design.IconRegistry.application(index === 6 ? "apps" : home.dockIds[index])
+                        sourceSize.width: 160; sourceSize.height: 160
                         fillMode: Image.PreserveAspectFit; asynchronous: true; cache: true
                     }
                 }

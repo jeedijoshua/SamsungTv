@@ -12,21 +12,31 @@ Item {
     signal activated(int index)
     anchors.fill: parent
     function iconFor(title) {
-        if (title.indexOf("Wi-Fi") >= 0 || title.indexOf("Network") >= 0) return "wifi"
-        if (title.indexOf("Ethernet") >= 0) return "ethernet"
-        if (title.indexOf("Picture") >= 0 || title.indexOf("Display") >= 0) return "display"
-        if (title.indexOf("Wallpaper") >= 0) return "wallpaper"
-        if (title.indexOf("Volume") >= 0 || title.indexOf("Sound") >= 0) return "volume"
-        if (title.indexOf("Mute") >= 0) return "mute"
-        if (title.indexOf("Sharing") >= 0 || title.indexOf("privacy") >= 0) return "sharing"
-        if (title.indexOf("Power") >= 0 || title.indexOf("down") >= 0) return "power"
-        if (title.indexOf("Restart") >= 0) return "restart"
-        if (title.indexOf("Storage") >= 0 || title.indexOf("Media") >= 0) return "devices"
-        if (title.indexOf("HDMI") >= 0) return "inputs"
-        return "shield"
+        var t = title.toLowerCase()
+        if (view.heading === "Media Player") return "media"
+        if (t.indexOf("remote") >= 0 || t.indexOf("phone") >= 0 || t.indexOf("pairing") >= 0) return "remote"
+        if (t.indexOf("security") >= 0 || t.indexOf("privacy") >= 0 || t.indexOf("authorization") >= 0) return "shield"
+        if (t.indexOf("wi-fi") >= 0 || t.indexOf("network") >= 0) return "wifi"
+        if (t.indexOf("ethernet") >= 0) return "ethernet"
+        if (t.indexOf("hdmi") >= 0 || t.indexOf("input") >= 0) return "hdmi"
+        if (t === "av") return "av"
+        if (t.indexOf("live tv") >= 0 || t === "tv") return "livetv"
+        if (t.indexOf("media") >= 0) return "media"
+        if (t.indexOf("file") >= 0) return "files"
+        if (t.indexOf("storage") >= 0 || t.indexOf("capacity") >= 0) return "storage"
+        if (t.indexOf("picture") >= 0 || t.indexOf("display") >= 0 || t.indexOf("performance") >= 0) return "display"
+        if (t.indexOf("wallpaper") >= 0) return "wallpaper"
+        if (t.indexOf("volume") >= 0 || t.indexOf("sound") >= 0 || t.indexOf("audio") >= 0) return "volume"
+        if (t.indexOf("mute") >= 0) return "mute"
+        if (t.indexOf("sharing") >= 0 || t.indexOf("mirroring") >= 0) return "sharing"
+        if (t.indexOf("weather") >= 0 || t.indexOf("environment") >= 0) return "weather"
+        if (t.indexOf("time") >= 0 || t.indexOf("morning") >= 0 || t.indexOf("night") >= 0) return "timer"
+        if (t.indexOf("power") >= 0 || t.indexOf("down") >= 0) return "power"
+        if (t.indexOf("restart") >= 0) return "restart"
+        if (t.indexOf("device") >= 0) return "devices"
+        return "info"
     }
     Text { x: Design.ThemeTokens.safe * unit; y: 130 * unit; width: 208 * unit; wrapMode: Text.WordWrap; text: view.heading; color: Design.ThemeTokens.text; font.pixelSize: (view.heading === "Environment schedule" ? 26 : view.heading === "Date & time" ? 30 : Design.ThemeTokens.typeDisplay) * unit; font.weight: Font.DemiBold }
-    Text { x: Design.ThemeTokens.safe * unit; y: 300 * unit; text: "KiranLillyMinnu♡"; color: Design.ThemeTokens.accent; font.pixelSize: 11 * unit; font.letterSpacing: 2 * unit; font.weight: Font.DemiBold }
     Rectangle { x: 286 * unit; y: 113 * unit; width: 1 * unit; height: 506 * unit; color: Design.ThemeTokens.edge; opacity: 0.6 }
     Column {
         x: 320 * unit; y: 116 * unit; width: parent.width - x - Design.ThemeTokens.safe * unit

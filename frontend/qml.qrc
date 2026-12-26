@@ -2,17 +2,17 @@
 <file alias="assets/wallpaper/cottage.jpg">../assets/wallpaper/cottage.jpg</file>
 <file>Main.qml</file>
 <file>components/VideoWallpaper.qml</file>
-<file>components/ClockDateHeader.qml</file>
 <file>components/AtmosphereLayer.qml</file>
 <file alias="assets/wallpaper/cottage-silent.mp4">../assets/wallpaper/cottage-silent.mp4</file>
 <file>components/HomeView.qml</file>
-<file>components/HomeHeader.qml</file>
+<file>components/GlobalHeader.qml</file>
 <file>components/ApplicationLibraryView.qml</file>
 <file>components/SharingView.qml</file>
 <file>components/SettingsView.qml</file>
 <file>components/qmldir</file>
 <file>components/ThemeTokens.qml</file>
 <file>components/MotionTokens.qml</file>
+<file>components/IconRegistry.qml</file>
 <file>components/WallpaperSurface.qml</file>
 <file>components/SystemIcon.qml</file>
 <file>components/FocusSurface.qml</file>
@@ -36,11 +36,35 @@
 <file alias="assets/icons/media.svg">../assets/icons/media.svg</file>
 <file alias="assets/icons/files.svg">../assets/icons/files.svg</file>
 <file alias="assets/icons/settings.svg">../assets/icons/settings.svg</file>
+<file alias="assets/app-icons/netflix.svg">../assets/app-icons/netflix.svg</file>
+<file alias="assets/app-icons/youtube.svg">../assets/app-icons/youtube.svg</file>
+<file alias="assets/app-icons/jiohotstar.svg">../assets/app-icons/jiohotstar.svg</file>
+<file alias="assets/app-icons/primevideo.svg">../assets/app-icons/primevideo.svg</file>
+<file alias="assets/app-icons/browser.svg">../assets/app-icons/browser.svg</file>
+<file alias="assets/app-icons/photos.svg">../assets/app-icons/photos.svg</file>
+<file alias="assets/app-icons/apps.svg">../assets/app-icons/apps.svg</file>
+<file alias="assets/hero/netflix.svg">../assets/hero/netflix.svg</file>
+<file alias="assets/hero/youtube.svg">../assets/hero/youtube.svg</file>
+<file alias="assets/hero/jiohotstar.svg">../assets/hero/jiohotstar.svg</file>
+<file alias="assets/hero/primevideo.svg">../assets/hero/primevideo.svg</file>
+<file alias="assets/hero/browser.svg">../assets/hero/browser.svg</file>
+<file alias="assets/hero/photos.svg">../assets/hero/photos.svg</file>
+<file alias="assets/hero/apps.svg">../assets/hero/apps.svg</file>
 <file alias="assets/wallpaper/dusk.svg">../assets/wallpaper/dusk.svg</file>
 <file alias="assets/wallpaper/nocturne.svg">../assets/wallpaper/nocturne.svg</file>
 <file alias="assets/fonts/Inter-Variable.ttf">../assets/fonts/Inter-Variable.ttf</file>
 <file alias="assets/system/wifi.svg">../assets/system/wifi.svg</file>
 <file alias="assets/system/weather.svg">../assets/system/weather.svg</file>
+<file alias="assets/system/apps.svg">../assets/system/apps.svg</file>
+<file alias="assets/system/settings.svg">../assets/system/settings.svg</file>
+<file alias="assets/system/hdmi.svg">../assets/system/hdmi.svg</file>
+<file alias="assets/system/livetv.svg">../assets/system/livetv.svg</file>
+<file alias="assets/system/media.svg">../assets/system/media.svg</file>
+<file alias="assets/system/files.svg">../assets/system/files.svg</file>
+<file alias="assets/system/storage.svg">../assets/system/storage.svg</file>
+<file alias="assets/system/info.svg">../assets/system/info.svg</file>
+<file alias="assets/system/remote.svg">../assets/system/remote.svg</file>
+<file alias="assets/system/av.svg">../assets/system/av.svg</file>
 <file alias="assets/system/ethernet.svg">../assets/system/ethernet.svg</file>
 <file alias="assets/system/bluetooth.svg">../assets/system/bluetooth.svg</file>
 <file alias="assets/system/volume.svg">../assets/system/volume.svg</file>
