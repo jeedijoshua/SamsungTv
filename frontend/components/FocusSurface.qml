@@ -9,8 +9,8 @@ Rectangle {
     property int quality: 1
     radius: Design.ThemeTokens.radiusMedium
     color: focused ? Design.ThemeTokens.rowFocused : Design.ThemeTokens.row
-    border.width: focused ? 2 : 1
-    border.color: focused ? Design.ThemeTokens.focus : "#5b6477"
+    border.width: focused ? 1.5 : 1
+    border.color: focused ? Design.ThemeTokens.focus : Design.ThemeTokens.edge
     scale: pressed ? Design.MotionTokens.pressScale : 1
     Behavior on scale { NumberAnimation { duration: Design.MotionTokens.duration(Design.MotionTokens.press, surface.reducedMotion, surface.quality); easing.type: Design.MotionTokens.easing } }
     Behavior on color { ColorAnimation { duration: Design.MotionTokens.duration(Design.MotionTokens.focus, surface.reducedMotion, surface.quality) } }

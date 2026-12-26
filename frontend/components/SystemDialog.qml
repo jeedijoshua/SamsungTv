@@ -16,11 +16,11 @@ Item {
     visible: opacity > 0; enabled: open
     opacity: open ? 1 : 0
     Behavior on opacity { NumberAnimation { duration: Design.MotionTokens.duration(220, dialog.reducedMotion, dialog.quality) } }
-    Rectangle { anchors.fill: parent; color: "#b5090b17" }
+    Rectangle { anchors.fill: parent; color: Design.ThemeTokens.scrim }
     Rectangle {
         width: 470 * unit; height: 240 * unit; anchors.centerIn: parent
         radius: Design.ThemeTokens.radiusLarge * unit
-        color: Design.ThemeTokens.panelStrong; border.color: "#8f9194a4"
+        color: Design.ThemeTokens.panelStrong; border.color: Design.ThemeTokens.edge
         scale: dialog.open ? 1 : 0.96
         Behavior on scale { NumberAnimation { duration: Design.MotionTokens.duration(220, dialog.reducedMotion, dialog.quality); easing.type: Design.MotionTokens.easing } }
         Text { x: 30 * unit; y: 28 * unit; text: dialog.heading; color: Design.ThemeTokens.text; font.pixelSize: 25 * unit; font.weight: Font.DemiBold }

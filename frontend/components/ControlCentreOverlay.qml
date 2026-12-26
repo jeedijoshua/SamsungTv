@@ -17,8 +17,8 @@ Item {
     visible: opacity > 0
     enabled: open
     opacity: open ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: Design.MotionTokens.duration(Design.MotionTokens.panel, centre.reducedMotion, centre.quality); easing.type: Design.MotionTokens.easing } }
-    Rectangle { anchors.fill: parent; color: "#a9080a13"; opacity: centre.open ? 1 : 0 }
+    Behavior on opacity { NumberAnimation { duration: Design.MotionTokens.duration(centre.open ? Design.MotionTokens.panel : Design.MotionTokens.panelClose, centre.reducedMotion, centre.quality); easing.type: Design.MotionTokens.easing } }
+    Rectangle { anchors.fill: parent; color: Design.ThemeTokens.scrim; opacity: centre.open ? 1 : 0 }
     MouseArea { anchors.fill: parent; onClicked: centre.dismissed() }
     Rectangle {
         id: panel
@@ -26,8 +26,8 @@ Item {
         x: centre.open ? centre.width - width - 40 * unit : centre.width + 20 * unit
         radius: Design.ThemeTokens.radiusLarge * unit
         color: Design.ThemeTokens.panelStrong
-        border.width: 1; border.color: "#8f7c7986"
-        Behavior on x { NumberAnimation { duration: Design.MotionTokens.duration(Design.MotionTokens.panel, centre.reducedMotion, centre.quality); easing.type: Design.MotionTokens.easing } }
+        border.width: 1; border.color: Design.ThemeTokens.edge
+        Behavior on x { NumberAnimation { duration: Design.MotionTokens.duration(centre.open ? Design.MotionTokens.panel : Design.MotionTokens.panelClose, centre.reducedMotion, centre.quality); easing.type: Design.MotionTokens.easing } }
         MouseArea { anchors.fill: parent; onClicked: {} }
         Text { x: 21 * unit; y: 19 * unit; text: "Control Centre"; color: Design.ThemeTokens.text; font.pixelSize: 23 * unit; font.weight: Font.DemiBold }
         Text { x: 22 * unit; y: 52 * unit; text: "KiranLillyMinnu♡ · Preview"; color: Design.ThemeTokens.muted; font.pixelSize: 11 * unit }

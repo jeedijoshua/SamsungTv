@@ -1,5 +1,7 @@
 # Remaining work before frontend v1.0
 
+Twilight polish external assets: obtain the official Plus Jakarta Sans regular/medium/semibold font data and OFL license from the Google Fonts source in a network-enabled session, then replace the bundled Inter font and rerun the representative visual captures. Official entertainment logos require affirmative redistribution permission; until then the UI uses original nameplates, not copied marks.
+
 1. Verify live Open-Meteo HTTPS and actual weather accuracy on a network-enabled host. Deterministic weather tests are complete.
 2. Verify Premium video decoding and at least ten 19.917-second loop boundaries in a desktop session with a usable display. Inspect the halfway direction reversal and navigation during playback. This remains the frontend release gate. Headless macOS uses a tested layered fallback; offline FFmpeg decoding is not a substitute for Qt playback.
 3. Measure target ARM32 and physical-display performance before making hardware resource or latency claims.

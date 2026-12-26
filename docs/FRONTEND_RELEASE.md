@@ -1,5 +1,7 @@
 # Frontend acceptance status — 26 December 2026
 
+Twilight Glass polish checkpoint: the shared semantic palette now follows Morning, Day, Evening, Night and Rain; the Home hero is shorter, the two-row grid remains intact, Wi-Fi/time/date share one header target, duplicate Home shortcut hints and repeated readiness badges are removed, and the common focus/glass/motion tokens are restrained. Entertainment artwork uses original nameplates in recognizable brand colors because official logo redistribution has not been cleared; the browser is labeled Web Browser. Six system cards use a unified original line-icon family. The requested Plus Jakarta Sans replacement is blocked by `raw.githubusercontent.com` DNS failure and no local font copy was found, so Inter remains active. [Twilight screenshots](screenshots/twilight/) show Home, Settings and Control Centre at 720p and 1080p. Premium desktop video playback and ten visible loop boundaries remain unverified, so this is not the v1.0 freeze.
+
 The frontend acceptance boundary covers the native Qt shell, local appearance and environment settings, weather logic, navigation, and accurate unavailable-service states. Physical television integration is a separate OS milestone.
 
 This is a verified checkpoint, not a v1.0 freeze. The requested frontend criterion to inspect actual Premium video playback and loop edges remains unverified in the headless macOS host. No release tag is justified yet.

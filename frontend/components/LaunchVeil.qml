@@ -46,7 +46,7 @@ Item {
         property string artSource: ""
         visible: false
         radius: 20 * veil.unit
-        color: "#222231"
+        color: Design.ThemeTokens.midnight
         Image {
             anchors.centerIn: parent
             width: Math.min(parent.width, 300 * veil.unit)

@@ -16,6 +16,7 @@ Window {
     property int dialogChoice: 0
     property bool dialogOpen: pendingPower !== "" || sharing.state === "Awaiting authorization · demo"
     property bool dev: developmentMode
+    Binding { target: Design.ThemeTokens; property: "environmentMode"; value: environment.atmosphere }
     property var rows: rowsFor(page)
     onPageChanged: { if (page !== "home" && page !== "applications") clockFocused = false; overlay.hide(); if (page === "controlCentre" || page === "quickSettings") overlay.show() }
     property var controlRows: [
@@ -238,7 +239,7 @@ Window {
     WallpaperSurface { suspended: root.visibility === Window.Minimized || root.visibility === Window.Hidden; variant: preferences.wallpaper; quality: preferences.graphicsQuality }
     Item {
         anchors.fill: parent; visible: page === "boot"
-        Text { anchors.centerIn: parent; text: "KiranLillyMinnu♡"; color: Design.ThemeTokens.text; font.pixelSize: 47 * u; font.letterSpacing: 0; font.weight: Font.Light }
+        Text { anchors.centerIn: parent; text: "KiranLillyMinnu♡"; color: Design.ThemeTokens.text; font.pixelSize: 47 * u; font.letterSpacing: 0; font.weight: Font.Normal }
         Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 75 * u; text: "A more considered way to watch"; color: Design.ThemeTokens.muted; font.pixelSize: 14 * u }
         MouseArea { anchors.fill: parent; onClicked: navigation.home() }
     }
@@ -246,13 +247,12 @@ Window {
     Item {
         anchors.fill: parent; visible: page !== "boot"
         Text { x: Design.ThemeTokens.safe * u; y: 31 * u; text: "KiranLillyMinnu♡"; color: Design.ThemeTokens.text; font.pixelSize: 17 * u; font.letterSpacing: 0; font.weight: Font.DemiBold }
-        SystemIcon { anchors.right: clockHeader.left; anchors.rightMargin: 16 * u; y: 31 * u; width: 22 * u; height: 22 * u; symbol: "wifi"; opacity: backend.wifiEnabled ? 0.9 : 0.36 }
         ClockDateHeader {
             id: clockHeader
             anchors.right: parent.right; anchors.rightMargin: Design.ThemeTokens.safe * u; y: 18 * u
             unit: root.u; focused: root.clockFocused
             reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality
-            timeText: clockService.timeText; dateText: clockService.dateText
+            timeText: clockService.timeText; dateText: clockService.dateText; wifiEnabled: backend.wifiEnabled
             onActivated: { root.clockFocused = true; overlay.show() }
         }
         ScreenTransition {
