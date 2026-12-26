@@ -1,5 +1,7 @@
 # Remaining work before frontend v1.0
 
+Cinematic Home layout checkpoint: visual comparison to the user's reference image remains pending because that image was not attached in this session. The weather service exposes rain state but no validated temperature, so the header omits temperature. Network status is explicitly labeled demo until a physical network adapter exists. The status header does not present inferred values as measurements.
+
 Twilight polish external assets: obtain the official Plus Jakarta Sans regular/medium/semibold font data and OFL license from the Google Fonts source in a network-enabled session, then replace the bundled Inter font and rerun the representative visual captures. Official entertainment logos require affirmative redistribution permission; until then the UI uses original nameplates, not copied marks.
 
 1. Verify live Open-Meteo HTTPS and actual weather accuracy on a network-enabled host. Deterministic weather tests are complete.

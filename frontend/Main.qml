@@ -10,6 +10,13 @@ Window {
     property real u: Math.min(width / 1280, height / 720)
     property string page: navigation.screen
     property bool clockFocused: false
+    property string homeZone: "dock"
+    property int dockIndex: 0
+    property int toolIndex: 0
+    property int heroActionIndex: 0
+    property bool heroDetails: false
+    onDockIndexChanged: heroDetails = false
+    property int tabIndex: 0
     property bool organizing: false
     property string lastLaunchedId: ""
     property string pendingPower: ""
@@ -18,7 +25,13 @@ Window {
     property bool dev: developmentMode
     Binding { target: Design.ThemeTokens; property: "environmentMode"; value: environment.atmosphere }
     property var rows: rowsFor(page)
-    onPageChanged: { if (page !== "home" && page !== "applications") clockFocused = false; overlay.hide(); if (page === "controlCentre" || page === "quickSettings") overlay.show() }
+    onPageChanged: {
+        if (page !== "home" && page !== "applications" && page !== "streaming") clockFocused = false
+        if (page === "home" || page === "applications") tabIndex = 0
+        else if (page === "streaming") tabIndex = 1
+        overlay.hide()
+        if (page === "controlCentre" || page === "quickSettings") overlay.show()
+    }
     property var controlRows: [
         {title:"Wi-Fi", value:backend.wifiEnabled ? "On · demo" : "Off · demo", action:"wifi"},
         {title:"Ethernet", value:controls.ethernetStatus},
@@ -140,6 +153,67 @@ Window {
         lastLaunchedId = id
         navigation.go(route)
     }
+    function selectHeaderTab(index) {
+        tabIndex = index
+        clockFocused = false
+        homeZone = "tabs"
+        if (index === 0) navigation.home()
+        else if (index === 1) navigation.go("streaming")
+        else if (index === 2) navigation.go("inputs")
+        else if (index === 3) navigation.go("media")
+        else navigation.go("settings")
+    }
+    function activateTool(index) {
+        toolIndex = index
+        if (index < 2) { navigation.go("inputs"); navigation.setIndex(index + 1, 4) }
+        else if (index === 2) openAppId("livetv")
+        else if (index === 3) openAppId("media")
+        else if (index === 4) openAppId("sharing")
+        else openAppId("settings")
+    }
+    function activateHero(index) {
+        if (dockIndex === 6) { navigation.go("applications"); return }
+        const id = ["netflix","youtube","jiohotstar","primevideo","browser","photos"][dockIndex]
+        if (index === 0 && applications.applications.some(function(app) { return app.id === id && app.available })) openAppId(id)
+        else heroDetails = !heroDetails
+    }
+    function handleHomeAction(action) {
+        if (homeZone === "status") {
+            if (action === "select") overlay.show()
+            else if (action === "left") { homeZone = "tabs"; tabIndex = 4 }
+            else if (action === "down" || action === "back") homeZone = "dock"
+            return
+        }
+        if (homeZone === "tabs") {
+            if (action === "left") tabIndex = Math.max(0, tabIndex - 1)
+            else if (action === "right") { if (tabIndex === 4) homeZone = "status"; else tabIndex++ }
+            else if (action === "select") selectHeaderTab(tabIndex)
+            else if (action === "down") homeZone = "hero"
+            else if (action === "back") homeZone = "dock"
+            return
+        }
+        if (homeZone === "hero") {
+            if (action === "left") heroActionIndex = 0
+            else if (action === "right") heroActionIndex = 1
+            else if (action === "up") homeZone = "status"
+            else if (action === "down" || action === "back") homeZone = "dock"
+            else if (action === "select") activateHero(heroActionIndex)
+            return
+        }
+        if (homeZone === "tools") {
+            if (action === "left") toolIndex = Math.max(0, toolIndex - 1)
+            else if (action === "right") toolIndex = Math.min(5, toolIndex + 1)
+            else if (action === "up" || action === "back") homeZone = "dock"
+            else if (action === "select") activateTool(toolIndex)
+            return
+        }
+        if (action === "left") dockIndex = Math.max(0, dockIndex - 1)
+        else if (action === "right") dockIndex = Math.min(6, dockIndex + 1)
+        else if (action === "up") { homeZone = "status"; clockFocused = true }
+        else if (action === "down") homeZone = "tools"
+        else if (action === "select") { if (dockIndex === 6) navigation.go("applications"); else activateHero(0) }
+        else if (action === "back") navigation.back()
+    }
     function sharingAction(index) {
         switch (index) {
         case 0: sharing.discoverable ? sharing.disable() : sharing.enableDemo(); break
@@ -170,7 +244,7 @@ Window {
         }
         if (action === "control") { overlay.toggle(); return }
         if (action === "inputs") { clockFocused = false; overlay.hide(); navigation.go("inputs"); return }
-        if (action === "home") { clockFocused = false; overlay.hide(); launchVeil.cancel(); lastLaunchedId = ""; organizing = false; navigation.home(); return }
+        if (action === "home") { clockFocused = false; homeZone = "dock"; overlay.hide(); launchVeil.cancel(); lastLaunchedId = ""; organizing = false; navigation.home(); return }
         if (action === "mute") { backend.toggleMute(); return }
         if (action === "volumeUp") { backend.volumeStep(5); return }
         if (action === "volumeDown") { backend.volumeStep(-5); return }
@@ -183,13 +257,26 @@ Window {
             } else if (action === "up" || action === "down") overlay.move(action === "down" ? 1 : -1, controlRows.length)
             return
         }
+        if (page === "home") {
+            handleHomeAction(action)
+            clockFocused = homeZone === "status"
+            return
+        }
+        if ((page === "applications" || page === "streaming") && homeZone === "tabs") {
+            if (action === "left") tabIndex = Math.max(0, tabIndex - 1)
+            else if (action === "right") { if (tabIndex === 4) { homeZone = "status"; clockFocused = true } else tabIndex++ }
+            else if (action === "select") selectHeaderTab(tabIndex)
+            else if (action === "down" || action === "back") homeZone = "dock"
+            return
+        }
         if (clockFocused && !overlay.open) {
             if (action === "select") { overlay.show(); return }
-            if (action === "down" || action === "back") { clockFocused = false; return }
+            if (action === "down" || action === "back") { clockFocused = false; homeZone = "dock"; return }
+            if (action === "left") { clockFocused = false; homeZone = "tabs"; tabIndex = 4; return }
             if (action === "left" || action === "right" || action === "up") return
         }
         if (action === "playPause" || action === "next" || action === "previous") { backend.playbackUnavailable(); return }
-        if (action === "up" && (page === "home" || page === "applications") && navigation.index < 6) { clockFocused = true; return }
+        if (action === "up" && (page === "applications" || page === "streaming") && navigation.index < 6) { clockFocused = true; homeZone = "status"; return }
         if (page === "boot") { if (action === "select" || action === "back") navigation.home(); return }
         if (action === "back") {
             if (organizing) organizing = false
@@ -205,23 +292,20 @@ Window {
             }
             return
         }
-        if (action === "organize" && page === "home") { organizing = !organizing; return }
-        const isHome = page === "home" || page === "applications"
+        if (action === "organize" && page === "applications") { organizing = !organizing; return }
+        const isHome = page === "applications" || page === "streaming"
         if (page === "weather" && (action === "left" || action === "right")) {
             const delta = action === "right" ? 0.1 : -0.1
             if (navigation.index === 1) weather.setLocation(weather.latitude + delta, weather.longitude)
             if (navigation.index === 2) weather.setLocation(weather.latitude, weather.longitude + delta)
             return
         }
-        const count = isHome ? applications.applications.length + applications.recent.length : (page === "sharing" ? 7 : rows.length)
+        const count = isHome ? (page === "streaming" ? 6 : applications.applications.length) : (page === "sharing" ? 7 : rows.length)
         const columns = isHome ? 6 : 1
         if (action === "select") {
             if (isHome) {
-                if (navigation.index < applications.applications.length) activateApp(navigation.index)
-                else {
-                    const recentApp = applications.recent[navigation.index - applications.applications.length]
-                    if (recentApp) openAppId(recentApp.id)
-                }
+                if (page === "streaming") openAppId(["netflix","youtube","jiohotstar","primevideo","browser","photos"][navigation.index])
+                else activateApp(navigation.index)
             }
             else if (page === "sharing") sharingAction(navigation.index)
             else useRow(rows[navigation.index])
@@ -246,9 +330,21 @@ Window {
     Timer { interval: 15000; running: page === "boot"; repeat: false; onTriggered: navigation.home() }
     Item {
         anchors.fill: parent; visible: page !== "boot"
-        Text { x: Design.ThemeTokens.safe * u; y: 31 * u; text: "KiranLillyMinnu♡"; color: Design.ThemeTokens.text; font.pixelSize: 17 * u; font.letterSpacing: 0; font.weight: Font.DemiBold }
+        HomeHeader {
+            id: homeHeader
+            visible: page === "home" || page === "applications" || page === "streaming"
+            unit: root.u; focusZone: root.homeZone
+            tabIndex: root.tabIndex
+            reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality
+            timeText: clockService.timeText; dateText: clockService.dateText
+            wifiEnabled: backend.wifiEnabled; rain: weather.raining
+            onTabSelected: function(index) { root.selectHeaderTab(index) }
+            onStatusSelected: { root.homeZone = "status"; root.clockFocused = true; overlay.show() }
+        }
+        Text { visible: !homeHeader.visible; x: Design.ThemeTokens.safe * u; y: 31 * u; text: "KiranLillyMinnu♡"; color: Design.ThemeTokens.text; font.pixelSize: 17 * u; font.letterSpacing: 0; font.weight: Font.DemiBold }
         ClockDateHeader {
             id: clockHeader
+            visible: !homeHeader.visible
             anchors.right: parent.right; anchors.rightMargin: Design.ThemeTokens.safe * u; y: 18 * u
             unit: root.u; focused: root.clockFocused
             reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality
@@ -258,19 +354,36 @@ Window {
         ScreenTransition {
             route: root.page; reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality
         Loader {
-            anchors.fill: parent; active: page === "home" || page === "applications" || page === "controlCentre" || page === "quickSettings"
-            sourceComponent: HomeView { unit: root.u; apps: applications.applications; recent: applications.recent; focusedIndex: root.clockFocused ? -1 : navigation.index; heroIndex: navigation.index; organizing: root.organizing; reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality; developmentMode: root.dev; onActivated: function(id) { root.openAppId(id) } }
+            anchors.fill: parent; active: page === "home" || page === "controlCentre" || page === "quickSettings"
+            sourceComponent: HomeView {
+                unit: root.u; apps: applications.applications; recent: applications.recent
+                focusZone: root.homeZone; dockIndex: root.dockIndex; toolIndex: root.toolIndex; heroActionIndex: root.heroActionIndex
+                showDetails: root.heroDetails; inputName: backend.input; sharingStatus: sharing.state
+                reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality
+                onActivated: function(id) { root.openAppId(id) }
+                onAppsActivated: navigation.go("applications")
+                onToolActivated: function(index) { root.activateTool(index) }
+                onHeroActionActivated: function(index) { root.activateHero(index) }
+            }
+        }
+        Loader {
+            anchors.fill: parent; active: page === "applications" || page === "streaming"
+            sourceComponent: ApplicationLibraryView {
+                unit: root.u; apps: applications.applications; focusedIndex: root.clockFocused ? -1 : navigation.index
+                streaming: page === "streaming"; reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality
+                onActivated: function(id) { root.openAppId(id) }
+            }
         }
         Loader {
             anchors.fill: parent; active: page === "sharing"
             sourceComponent: SharingView { unit: root.u; focusedIndex: navigation.index; service: sharing; reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality; onActivated: function(index) { navigation.setIndex(index, 7); root.sharingAction(index) } }
         }
         Loader {
-            anchors.fill: parent; active: page !== "home" && page !== "applications" && page !== "controlCentre" && page !== "quickSettings" && page !== "sharing" && page !== "boot"
+            anchors.fill: parent; active: page !== "home" && page !== "applications" && page !== "streaming" && page !== "controlCentre" && page !== "quickSettings" && page !== "sharing" && page !== "boot"
             sourceComponent: SettingsView { unit: root.u; heading: root.heading(root.page); rows: root.rows; focusedIndex: navigation.index; reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality; onActivated: function(index) { navigation.setIndex(index, root.rows.length); root.useRow(root.rows[index]) } }
         }
         }
-        Text { visible: root.dev; anchors.right: parent.right; anchors.rightMargin: Design.ThemeTokens.safe * u; anchors.bottom: parent.bottom; anchors.bottomMargin: 21 * u; text: "C  CONTROL CENTRE     ESC  BACK"; color: Design.ThemeTokens.soft; font.pixelSize: 11 * u }
+        Text { visible: root.dev && page !== "home"; anchors.right: parent.right; anchors.rightMargin: Design.ThemeTokens.safe * u; anchors.bottom: parent.bottom; anchors.bottomMargin: 21 * u; text: "C  CONTROL CENTRE     ESC  BACK"; color: Design.ThemeTokens.soft; font.pixelSize: 11 * u }
     }
     ControlCentreOverlay {
         open: overlay.open; focusedIndex: overlay.index; values: root.controlRows; unit: root.u

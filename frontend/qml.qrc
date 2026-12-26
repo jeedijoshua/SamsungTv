@@ -6,6 +6,8 @@
 <file>components/AtmosphereLayer.qml</file>
 <file alias="assets/wallpaper/cottage-silent.mp4">../assets/wallpaper/cottage-silent.mp4</file>
 <file>components/HomeView.qml</file>
+<file>components/HomeHeader.qml</file>
+<file>components/ApplicationLibraryView.qml</file>
 <file>components/SharingView.qml</file>
 <file>components/SettingsView.qml</file>
 <file>components/qmldir</file>
@@ -38,6 +40,7 @@
 <file alias="assets/wallpaper/nocturne.svg">../assets/wallpaper/nocturne.svg</file>
 <file alias="assets/fonts/Inter-Variable.ttf">../assets/fonts/Inter-Variable.ttf</file>
 <file alias="assets/system/wifi.svg">../assets/system/wifi.svg</file>
+<file alias="assets/system/weather.svg">../assets/system/weather.svg</file>
 <file alias="assets/system/ethernet.svg">../assets/system/ethernet.svg</file>
 <file alias="assets/system/bluetooth.svg">../assets/system/bluetooth.svg</file>
 <file alias="assets/system/volume.svg">../assets/system/volume.svg</file>

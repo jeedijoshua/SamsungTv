@@ -22,7 +22,7 @@ QVariantMap ApplicationManager::asMap(const ApplicationDescriptor &app) const {
     return {{"id", app.id}, {"name", app.name}, {"monogram", app.monogram},
             {"color", app.color}, {"route", app.route},
             {"available", app.availability == AppAvailability::Available},
-            {"compatibility", app.compatibility}};
+            {"compatibility", app.compatibility}, {"requirements", app.requirements}};
 }
 QVariantList ApplicationManager::applications() const {
     QVariantList result;

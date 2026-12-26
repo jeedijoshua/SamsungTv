@@ -238,6 +238,10 @@ int main(int argc, char *argv[]) {
                                       Q_ARG(QVariant, QVariant(QStringLiteral("up"))));
         });
     }
+    if (app.arguments().contains(QStringLiteral("--capture-control"))) {
+        navigation.home();
+        QTimer::singleShot(500, &app, [&overlay] { overlay.show(); });
+    }
     if (app.arguments().contains(QStringLiteral("--capture-long-date"))) {
         navigation.home();
         QTimer::singleShot(500, &app, [&engine]() {
@@ -334,12 +338,12 @@ int main(int argc, char *argv[]) {
     if (app.arguments().contains(QStringLiteral("--interaction-smoke"))) {
         QTimer::singleShot(1100, &app, [&app, &engine, &navigation, &overlay, &environment]() {
             QObject *root = engine.rootObjects().first();
-            auto *header = root->findChild<QObject *>("clockDateHeader");
             auto *wallpaper = root->findChild<QObject *>("wallpaperSurface");
             const auto action = [root](const char *name) {
                 return QMetaObject::invokeMethod(root, "handleAction", Q_ARG(QVariant, QVariant(QString::fromLatin1(name))));
             };
             navigation.home();
+            QCoreApplication::processEvents();
             action("up");
             auto *home = root->findChild<QObject *>("homeView");
             const bool heroRetained = home && home->property("selectedApp").toMap().value("name").toString() == QStringLiteral("Netflix");
@@ -348,16 +352,28 @@ int main(int argc, char *argv[]) {
             action("back");
             const bool clockRestored = !overlay.open() && root->property("clockFocused").toBool();
             action("down");
-            navigation.setIndex(6, 12);
-            bool passed = heroRetained && header && wallpaper && !header->property("timeText").toString().isEmpty()
-                && !header->property("dateText").toString().isEmpty();
+            action("down");
+            for (int i=0; i<4; ++i) action("right");
+            bool passed = heroRetained && wallpaper;
             passed &= clockOpened && clockRestored && action("select") && navigation.screen() == QStringLiteral("sharing");
             passed = passed && action("control") && overlay.open();
             passed = passed && action("down") && overlay.index() == 1;
             passed = passed && action("back") && !overlay.open() && navigation.screen() == QStringLiteral("sharing");
-            passed = passed && action("back") && navigation.screen() == QStringLiteral("home") && navigation.index() == 6;
+            passed = passed && action("back") && navigation.screen() == QStringLiteral("home") && root->property("toolIndex").toInt() == 4;
             passed = passed && action("control") && action("control") && action("control") && overlay.open();
             passed = passed && action("home") && !overlay.open() && navigation.screen() == QStringLiteral("home");
+            for (int i=0; i<6; ++i) action("right");
+            passed &= action("select") && navigation.screen() == QStringLiteral("applications");
+            passed &= action("back") && navigation.screen() == QStringLiteral("home") && root->property("dockIndex").toInt() == 6;
+            action("home");
+            action("up"); action("left");
+            for (int i=0; i<3; ++i) action("left");
+            passed &= action("select") && navigation.screen() == QStringLiteral("streaming");
+            action("down"); action("up"); action("select");
+            passed &= overlay.open() && root->property("clockFocused").toBool();
+            action("back");
+            passed &= !overlay.open() && root->property("clockFocused").toBool();
+            action("home");
             action("up"); action("inputs");
             passed &= navigation.screen() == "inputs" && !root->property("clockFocused").toBool();
             action("home"); action("up"); action("select");
