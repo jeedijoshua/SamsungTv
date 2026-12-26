@@ -19,6 +19,7 @@
 #include "core/EnvironmentalStateManager.h"
 #include "core/ApplicationManager.h"
 #include "core/UserPreferences.h"
+#include "core/ClockService.h"
 #include "core/OverlayController.h"
 #include "platform/Backend.h"
 #include "platform/RemoteInput.h"
@@ -55,6 +56,9 @@ int main(int argc, char *argv[]) {
     const bool measuring = app.arguments().contains("--measure");
     const bool animationCheck = app.arguments().contains("--animation-smoke");
     UserPreferences preferences(nullptr, automated ? measurementSettings.filePath("preferences.ini") : QString());
+    ClockService clock(&preferences);
+    QObject::connect(&app, &QGuiApplication::applicationStateChanged, &clock,
+                     [&clock](Qt::ApplicationState state) { if (state == Qt::ApplicationActive) clock.refresh(); });
     if (measuring) {
         for (const auto &arg : app.arguments()) if (arg.startsWith("--profile=")) preferences.setGraphicsQuality(arg.mid(10).toInt());
     }
@@ -87,6 +91,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("controls", &controls);
     engine.rootContext()->setContextProperty("phonePairing", &phonePairing);
     engine.rootContext()->setContextProperty("preferences", &preferences);
+    engine.rootContext()->setContextProperty("clockService", &clock);
     engine.rootContext()->setContextProperty("overlay", &overlay);
     engine.rootContext()->setContextProperty("developmentMode", app.arguments().contains(QStringLiteral("--dev")));
 #ifdef KANTOS_MULTIMEDIA
@@ -176,7 +181,22 @@ int main(int argc, char *argv[]) {
             auto *centre = engine.rootObjects().first()->findChild<QObject *>("controlCentreOverlay");
             qInfo() << "ANIMATION reduced opacity" << (centre ? centre->property("opacity") : QVariant());
             *passed &= centre && centre->property("opacity").toDouble() == 1;
-            qInfo() << "ANIMATION profiles, reduced motion, interrupted Control Centre" << (*passed ? "passed" : "failed");
+            environment.setSelection(2); // Day, with reduced motion: immediate.
+            preferences.setReducedMotion(false);
+        });
+        QTimer::singleShot(5700, Qt::PreciseTimer, &app, [&environment] { environment.setSelection(5); });
+        QTimer::singleShot(6100, Qt::PreciseTimer, &app, [&, passed] {
+            auto *shade = engine.rootObjects().first()->findChild<QObject *>("adaptiveEdgeShade");
+            const double opacity = shade ? shade->property("opacity").toDouble() : -1;
+            qInfo() << "ANIMATION environment intermediate opacity" << opacity;
+            *passed &= opacity > 0.24 && opacity < 0.48;
+        });
+        QTimer::singleShot(8000, Qt::PreciseTimer, &app, [&, passed] {
+            auto *shade = engine.rootObjects().first()->findChild<QObject *>("adaptiveEdgeShade");
+            const double opacity = shade ? shade->property("opacity").toDouble() : -1;
+            qInfo() << "ANIMATION environment settled opacity" << opacity;
+            *passed &= qAbs(opacity - 0.48) < 0.005;
+            qInfo() << "ANIMATION profiles, reduced motion, Control Centre, environmental shade" << (*passed ? "passed" : "failed");
             app.exit(*passed ? 0 : 4);
         });
     }
@@ -206,6 +226,24 @@ int main(int argc, char *argv[]) {
     for (const auto &argument : app.arguments()) {
         if (argument.startsWith(QStringLiteral("--capture-screen=")))
             navigation.go(argument.mid(QStringLiteral("--capture-screen=").size()));
+        if (argument.startsWith(QStringLiteral("--capture-environment="))) {
+            navigation.home();
+            environment.setSelection(argument.mid(QStringLiteral("--capture-environment=").size()).toInt());
+        }
+    }
+    if (app.arguments().contains(QStringLiteral("--capture-clock-focus"))) {
+        navigation.home();
+        QTimer::singleShot(500, &app, [&engine]() {
+            QMetaObject::invokeMethod(engine.rootObjects().first(), "handleAction",
+                                      Q_ARG(QVariant, QVariant(QStringLiteral("up"))));
+        });
+    }
+    if (app.arguments().contains(QStringLiteral("--capture-long-date"))) {
+        navigation.home();
+        QTimer::singleShot(500, &app, [&engine]() {
+            if (auto *header = engine.rootObjects().first()->findChild<QObject *>("clockDateHeader"))
+                header->setProperty("dateText", QStringLiteral("Donnerstag, 26. Dezember 2026 · Mitteleuropäische Zeit"));
+        });
     }
     if (app.arguments().contains(QStringLiteral("--capture-notification")))
         applications.launch(QStringLiteral("netflix"));
@@ -232,6 +270,8 @@ int main(int argc, char *argv[]) {
     }
     const bool captureLaunch = app.arguments().contains(QStringLiteral("--capture-launch-frame"));
     const bool captureReturn = app.arguments().contains(QStringLiteral("--capture-return-frame"));
+    bool captureEnvironment = false;
+    for (const auto &argument : app.arguments()) captureEnvironment |= argument.startsWith(QStringLiteral("--capture-environment="));
     if (captureLaunch || captureReturn) {
         QTimer::singleShot(650, &app, [&engine]() {
             const bool invoked = QMetaObject::invokeMethod(engine.rootObjects().first(), "openAppId",
@@ -245,7 +285,7 @@ int main(int argc, char *argv[]) {
     }
     if (app.arguments().contains(QStringLiteral("--capture")) || captureHd || captureLaunch || captureReturn ||
         app.arguments().contains(QStringLiteral("--capture-fullscreen"))) {
-        QTimer::singleShot(captureLaunch ? 750 : captureReturn ? 1140 : 1800, &app, [&app, &engine, captureHd]() {
+        QTimer::singleShot(captureLaunch ? 750 : captureReturn ? 1140 : captureEnvironment ? 2600 : 1800, &app, [&app, &engine, captureHd]() {
             auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
             const QImage image = window ? window->grabWindow() : QImage();
             const bool saved = !image.isNull() &&
@@ -292,20 +332,26 @@ int main(int argc, char *argv[]) {
         QTimer::singleShot(100, timer, [timer]() { timer->start(); });
     }
     if (app.arguments().contains(QStringLiteral("--interaction-smoke"))) {
-        QTimer::singleShot(1100, &app, [&app, &engine, &navigation, &overlay]() {
+        QTimer::singleShot(1100, &app, [&app, &engine, &navigation, &overlay, &environment]() {
             QObject *root = engine.rootObjects().first();
+            auto *header = root->findChild<QObject *>("clockDateHeader");
+            auto *wallpaper = root->findChild<QObject *>("wallpaperSurface");
             const auto action = [root](const char *name) {
                 return QMetaObject::invokeMethod(root, "handleAction", Q_ARG(QVariant, QVariant(QString::fromLatin1(name))));
             };
             navigation.home();
             action("up");
+            auto *home = root->findChild<QObject *>("homeView");
+            const bool heroRetained = home && home->property("selectedApp").toMap().value("name").toString() == QStringLiteral("Netflix");
             action("select");
             const bool clockOpened = overlay.open() && root->property("clockFocused").toBool();
             action("back");
             const bool clockRestored = !overlay.open() && root->property("clockFocused").toBool();
             action("down");
             navigation.setIndex(6, 12);
-            bool passed = clockOpened && clockRestored && action("select") && navigation.screen() == QStringLiteral("sharing");
+            bool passed = heroRetained && header && wallpaper && !header->property("timeText").toString().isEmpty()
+                && !header->property("dateText").toString().isEmpty();
+            passed &= clockOpened && clockRestored && action("select") && navigation.screen() == QStringLiteral("sharing");
             passed = passed && action("control") && overlay.open();
             passed = passed && action("down") && overlay.index() == 1;
             passed = passed && action("back") && !overlay.open() && navigation.screen() == QStringLiteral("sharing");
@@ -318,7 +364,12 @@ int main(int argc, char *argv[]) {
             for (int i=0; i<7; ++i) action("down");
             action("select");
             passed &= navigation.screen() == "picture" && !root->property("clockFocused").toBool();
-            const QList<QPair<QString, int>> routes = {{"settings",8}, {"network",3}, {"picture",7}, {"environmentSchedule",5}, {"weather",6}, {"sound",3}, {"storage",2}, {"system",3}, {"security",4}, {"remoteDevices",6}, {"power",3}, {"sharing",7}, {"media",3}, {"inputs",4}};
+            environment.setSelection(2);
+            passed &= qAbs(wallpaper->property("edgeShadeOpacity").toDouble() - 0.24) < 0.001;
+            environment.setSelection(5);
+            passed &= qAbs(wallpaper->property("edgeShadeOpacity").toDouble() - 0.48) < 0.001;
+            passed &= wallpaper == root->findChild<QObject *>("wallpaperSurface");
+            const QList<QPair<QString, int>> routes = {{"settings",8}, {"network",3}, {"picture",7}, {"environmentSchedule",5}, {"weather",6}, {"sound",3}, {"storage",2}, {"system",4}, {"dateTime",3}, {"security",4}, {"remoteDevices",6}, {"power",3}, {"sharing",7}, {"media",3}, {"inputs",4}};
             QElapsedTimer dispatch; dispatch.start();
             for (const auto &route : routes) {
                 navigation.go(route.first);

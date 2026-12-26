@@ -3,15 +3,17 @@ import "." as Design
 
 Item {
     id: home
+    objectName: "homeView"
     property real unit: 1
     property var apps: []
     property var recent: []
     property int focusedIndex: 0
+    property int heroIndex: 0
     property bool organizing: false
     property bool reducedMotion: false
     property int quality: 1
     property bool developmentMode: false
-    property var selectedApp: focusedIndex < apps.length ? apps[focusedIndex] : recent[focusedIndex - apps.length]
+    property var selectedApp: heroIndex < apps.length ? apps[heroIndex] : recent[heroIndex - apps.length]
     signal activated(string id)
     anchors.fill: parent
 

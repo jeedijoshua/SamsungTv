@@ -10,6 +10,8 @@ class UserPreferences final : public QObject {
     Q_PROPERTY(int graphicsQuality READ graphicsQuality WRITE setGraphicsQuality NOTIFY changed)
     Q_PROPERTY(int wallpaper READ wallpaper WRITE setWallpaper NOTIFY changed)
     Q_PROPERTY(bool videoRequested READ videoRequested NOTIFY changed)
+    Q_PROPERTY(int timeFormat READ timeFormat WRITE setTimeFormat NOTIFY changed)
+    Q_PROPERTY(int dateFormat READ dateFormat WRITE setDateFormat NOTIFY changed)
 public:
     explicit UserPreferences(QObject *parent = nullptr, const QString &settingsFile = {})
         : QObject(parent), m_settings(settingsFile.isEmpty()
@@ -21,6 +23,16 @@ public:
     int graphicsQuality() const { return qBound(0, m_settings->value("visual/graphicsQuality", 1).toInt(), 2); }
     int wallpaper() const { return qBound(0, m_settings->value("visual/wallpaper", 0).toInt(), 1); }
     bool videoRequested() const { return graphicsQuality() == 2 && animatedWallpaper() && !reducedMotion(); }
+    int timeFormat() const { return qBound(0, m_settings->value("clock/timeFormat", 0).toInt(), 2); }
+    int dateFormat() const { return qBound(0, m_settings->value("clock/dateFormat", 0).toInt(), 2); }
+    void setTimeFormat(int value) {
+        if (value < 0 || value > 2 || value == timeFormat()) return;
+        m_settings->setValue("clock/timeFormat", value); emit changed();
+    }
+    void setDateFormat(int value) {
+        if (value < 0 || value > 2 || value == dateFormat()) return;
+        m_settings->setValue("clock/dateFormat", value); emit changed();
+    }
     void setReducedMotion(bool value) {
         if (value == reducedMotion()) return;
         m_settings->setValue("accessibility/reducedMotion", value); emit changed();

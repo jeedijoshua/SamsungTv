@@ -25,7 +25,7 @@ Item {
         if (title.indexOf("HDMI") >= 0) return "inputs"
         return "shield"
     }
-    Text { x: Design.ThemeTokens.safe * unit; y: 130 * unit; width: 208 * unit; wrapMode: Text.WordWrap; text: view.heading; color: Design.ThemeTokens.text; font.pixelSize: (view.heading === "Environment schedule" ? 26 : Design.ThemeTokens.typeDisplay) * unit; font.weight: Font.DemiBold }
+    Text { x: Design.ThemeTokens.safe * unit; y: 130 * unit; width: 208 * unit; wrapMode: Text.WordWrap; text: view.heading; color: Design.ThemeTokens.text; font.pixelSize: (view.heading === "Environment schedule" ? 26 : view.heading === "Date & time" ? 30 : Design.ThemeTokens.typeDisplay) * unit; font.weight: Font.DemiBold }
     Text { x: Design.ThemeTokens.safe * unit; y: 300 * unit; text: "KiranLillyMinnu♡"; color: Design.ThemeTokens.accent; font.pixelSize: 11 * unit; font.letterSpacing: 2 * unit; font.weight: Font.DemiBold }
     Rectangle { x: 286 * unit; y: 113 * unit; width: 1 * unit; height: 506 * unit; color: "#6d777689"; opacity: 0.6 }
     Column {

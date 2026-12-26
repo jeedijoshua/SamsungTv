@@ -1,5 +1,19 @@
 # Performance evidence
 
+## Clock and adaptive shading refinement: macOS offscreen
+
+Release, 1280 × 720, 30-second Home samples on 26 December 2026, with the minute-aligned clock and feathered right-edge shade. Samples ran sequentially; screenshot capture and some builds overlapped the first two, so these are development observations rather than isolated benchmarks. CPU is process user plus system time divided by elapsed time on one core. Premium used the layered fallback because the managed offscreen host cannot construct macOS video playback.
+
+| Profile | Resident bytes | CPU time / elapsed | Average core CPU | Frame swap intervals |
+|---|---:|---:|---:|---|
+| Eco | 89,030,656 | 0.243 s / 30.375 s | 0.80% | 12 samples; median 15 ms, p95 16 ms; no continuous decorative frames |
+| Balanced | 89,014,272 | 11.549 s / 29.943 s | 38.57% | 1,863 samples; median 15 ms, p95 18 ms |
+| Premium fallback | 88,997,888 | 11.714 s / 29.944 s | 39.12% | 1,861 samples; median 15 ms, p95 18 ms |
+
+These measurements do not include video decoding, a normal desktop compositor, or the Samsung target. The prior 15-minute stability result below remains the sustained evidence; it was not repeated for this focused refinement.
+
+After restricting the feathered shade to the rightmost 35% of the scene, a separate Balanced offscreen 30-second run reported 90,079,232 resident bytes, 10.798 seconds process CPU over 30.628 seconds elapsed (35.25% of one core), and 1,908 frame intervals (median 16 ms, p95 18 ms). The earlier Balanced sample above overlapped capture work, so the difference is not a controlled causal benchmark. The bounded geometry renders fewer pixels while preserving the same horizontal alpha ramp.
+
 ## Completion sprint: macOS offscreen measurements
 
 Release, 1280 × 720, Qt offscreen rendering, 30-second Home samples. First frame is measured after explicitly navigating Home; the normal 15-second splash delay is excluded. CPU percentages are process CPU time / elapsed time, normalized to one CPU core. Builds, captures and the separate stability process ran concurrently, so these are development observations rather than isolated benchmarks.

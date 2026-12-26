@@ -8,6 +8,7 @@ Item {
     readonly property bool videoPlayingRequested: videoLoader.item ? videoLoader.item.running : false
     readonly property bool videoRequested: preferences.videoRequested
     readonly property bool layersRunning: atmosphere.running
+    readonly property real edgeShadeOpacity: environment.atmosphere === "Day" ? 0.24 : environment.atmosphere === "Morning" ? 0.3 : environment.atmosphere === "Evening" ? 0.38 : 0.48
     property bool suspended: false
     property bool failed: false
     property string failureReason: ""
@@ -51,6 +52,18 @@ Item {
             GradientStop { position: 0; color: "#49080b16" }
             GradientStop { position: 0.47; color: "#64080b16" }
             GradientStop { position: 1; color: "#e6080b16" }
+        }
+    }
+    Rectangle {
+        objectName: "adaptiveEdgeShade"
+        x: surface.width * 0.65; y: 0
+        width: surface.width * 0.35; height: surface.height
+        opacity: surface.edgeShadeOpacity
+        Behavior on opacity { NumberAnimation { duration: preferences.reducedMotion ? 0 : 2000 } }
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: "#00080b16" }
+            GradientStop { position: 1; color: "#a0080b16" }
         }
     }
 }

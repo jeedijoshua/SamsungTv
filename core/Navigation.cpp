@@ -7,7 +7,7 @@ bool Navigation::validScreen(const QString &screen) const {
     static const QStringList screens = {
         "boot", "home", "applications", "inputs", "media", "quickSettings",
         "settings", "network", "picture", "sound", "storage", "system",
-        "security", "power", "sharing", "controlCentre", "remoteDevices", "environmentSchedule", "weather"
+        "security", "power", "sharing", "controlCentre", "remoteDevices", "environmentSchedule", "weather", "dateTime"
     };
     return screens.contains(screen);
 }

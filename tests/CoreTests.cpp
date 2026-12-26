@@ -7,6 +7,7 @@
 #include "services/ScreenSharingService.h"
 #include "core/ApplicationManager.h"
 #include "core/UserPreferences.h"
+#include "core/ClockService.h"
 #include "core/OverlayController.h"
 #include <QTemporaryDir>
 
@@ -28,6 +29,8 @@ private slots:
     void screenSharingAuthorization();
     void preferencesPersist();
     void overlayRestoresUnderlyingFocus();
+    void clockDateFormattingAndRollover();
+    void clockTimezoneAndPreferences();
 private:
     QTemporaryDir m_settingsDir;
 };
@@ -134,6 +137,45 @@ void CoreTests::preferencesPersist() {
     preferences.setAnimatedWallpaper(false);
     QVERIFY(!restored.videoRequested());
     preferences.setAnimatedWallpaper(true);
+    preferences.setTimeFormat(1);
+    preferences.setDateFormat(2);
+    QCOMPARE(restored.timeFormat(), 1);
+    QCOMPARE(restored.dateFormat(), 2);
+    preferences.setTimeFormat(9);
+    QCOMPARE(restored.timeFormat(), 1);
+}
+void CoreTests::clockDateFormattingAndRollover() {
+    const QLocale locale(QLocale::English, QLocale::UnitedKingdom);
+    const QTimeZone zone("Europe/London");
+    QDateTime now(QDate(2026, 12, 26), QTime(23, 59), zone);
+    UserPreferences preferences(nullptr, m_settingsDir.filePath("clock-format.ini"));
+    preferences.setTimeFormat(2);
+    ClockService clock(&preferences, nullptr, [&] { return now; }, [locale] { return locale; });
+    QCOMPARE(clock.timeText(), QString("23:59"));
+    QCOMPARE(clock.dateText(), QString("Saturday, 26 December"));
+    now = now.addSecs(60);
+    clock.refresh();
+    QCOMPARE(clock.timeText(), QString("00:00"));
+    QCOMPARE(clock.dateText(), QString("Sunday, 27 December"));
+    preferences.setTimeFormat(1);
+    QVERIFY(clock.timeText().contains("12:00"));
+    preferences.setDateFormat(2);
+    QVERIFY(clock.dateText().contains("2026"));
+}
+void CoreTests::clockTimezoneAndPreferences() {
+    const qint64 epoch = QDateTime(QDate(2026, 12, 26), QTime(19, 47), QTimeZone("Asia/Kolkata")).toSecsSinceEpoch();
+    QTimeZone zone("Asia/Kolkata");
+    UserPreferences preferences(nullptr, m_settingsDir.filePath("clock-zone.ini"));
+    preferences.setTimeFormat(2);
+    ClockService clock(&preferences, nullptr,
+                       [&] { return QDateTime::fromSecsSinceEpoch(epoch, zone); },
+                       [] { return QLocale(QLocale::English, QLocale::India); });
+    QCOMPARE(clock.timeText(), QString("19:47"));
+    QCOMPARE(clock.dateText(), QString("Saturday, 26 December"));
+    zone = QTimeZone("UTC");
+    clock.refresh();
+    QCOMPARE(clock.timeText(), QString("14:17"));
+    QCOMPARE(clock.timezoneText(), QString("UTC"));
 }
 void CoreTests::overlayRestoresUnderlyingFocus() {
     Navigation nav; nav.home(); nav.setIndex(8, 12);

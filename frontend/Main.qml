@@ -16,7 +16,6 @@ Window {
     property int dialogChoice: 0
     property bool dialogOpen: pendingPower !== "" || sharing.state === "Awaiting authorization · demo"
     property bool dev: developmentMode
-    property string clockText: Qt.formatTime(new Date(), "hh:mm")
     property var rows: rowsFor(page)
     onPageChanged: { if (page !== "home" && page !== "applications") clockFocused = false; overlay.hide(); if (page === "controlCentre" || page === "quickSettings") overlay.show() }
     property var controlRows: [
@@ -33,7 +32,6 @@ Window {
         {title:"Restart", value:"Simulated", action:"restart"},
         {title:"Shut down", value:"Simulated", action:"shutdown"}
     ]
-    Timer { interval: 30000; running: true; repeat: true; onTriggered: root.clockText = Qt.formatTime(new Date(), "hh:mm") }
     function rowsFor(screen) {
         switch (screen) {
         case "settings": return [
@@ -77,7 +75,11 @@ Window {
             {title:"Mute", value:backend.muted ? "On · demo" : "Off · demo", action:"mute"},
             {title:"Audio device", value:"Unavailable"}]
         case "storage": return [{title:"Capacity", value:"Unavailable · no storage adapter"}, {title:"Media library", route:"media"}]
-        case "system": return [{title:"Software", value:"KiranLillyMinnu♡"}, {title:"Platform", value:"macOS development"}, {title:"Target", value:"ARMv7 · untested"}]
+        case "system": return [{title:"Software", value:"KiranLillyMinnu♡"}, {title:"Date & time", route:"dateTime"}, {title:"Platform", value:"macOS development"}, {title:"Target", value:"ARMv7 · untested"}]
+        case "dateTime": return [
+            {title:"Time format", value:["System locale", "12-hour", "24-hour"][preferences.timeFormat], action:"timeFormat"},
+            {title:"Date format", value:["Weekday and month", "Locale short", "Locale long"][preferences.dateFormat], action:"dateFormat"},
+            {title:"Timezone", value:clockService.timezoneText + " · system"}]
         case "security": return [
             {title:"Telemetry", value:"Off · no collector"},
             {title:"Reduced motion", value:preferences.reducedMotion ? "On" : "Off", action:"motion"},
@@ -94,7 +96,7 @@ Window {
     }
     function heading(screen) {
         if (screen === "weather") return "Weather"
-        const names = {settings:"Settings", network:"Network", picture:"Display & picture", environmentSchedule:"Environment schedule", remoteDevices:"Remote & Devices", sound:"Sound", storage:"Storage", system:"System information", security:"Security & privacy", power:"Power", inputs:"HDMI Inputs", media:"Media Player"}
+        const names = {settings:"Settings", network:"Network", picture:"Display & picture", environmentSchedule:"Environment schedule", remoteDevices:"Remote & Devices", sound:"Sound", storage:"Storage", system:"System information", dateTime:"Date & time", security:"Security & privacy", power:"Power", inputs:"HDMI Inputs", media:"Media Player"}
         return names[screen] || "KiranLillyMinnu♡"
     }
     function minuteText(value) { return ("0" + Math.floor(value / 60)).slice(-2) + ":" + ("0" + value % 60).slice(-2) }
@@ -115,6 +117,8 @@ Window {
         case "morning": case "day": case "evening": case "night": environment.stepBoundary(row.action, 15); break
         case "wallpaper": preferences.wallpaper = (preferences.wallpaper + 1) % 2; break
         case "quality": preferences.graphicsQuality = (preferences.graphicsQuality + 1) % 3; break
+        case "timeFormat": preferences.timeFormat = (preferences.timeFormat + 1) % 3; break
+        case "dateFormat": preferences.dateFormat = (preferences.dateFormat + 1) % 3; break
         case "restart": pendingPower = "Restart"; dialogChoice = 0; break
         case "shutdown": pendingPower = "Power off"; dialogChoice = 0; break
         case "input": backend.selectInput(row.id); break
@@ -242,13 +246,20 @@ Window {
     Item {
         anchors.fill: parent; visible: page !== "boot"
         Text { x: Design.ThemeTokens.safe * u; y: 31 * u; text: "KiranLillyMinnu♡"; color: Design.ThemeTokens.text; font.pixelSize: 17 * u; font.letterSpacing: 0; font.weight: Font.DemiBold }
-        SystemIcon { anchors.right: parent.right; anchors.rightMargin: 152 * u; y: 29 * u; width: 22 * u; height: 22 * u; symbol: "wifi"; opacity: backend.wifiEnabled ? 0.9 : 0.36 }
-        Text { anchors.right: parent.right; anchors.rightMargin: Design.ThemeTokens.safe * u; y: 28 * u; text: root.clockText; Rectangle { anchors.fill: parent; anchors.margins: -8 * u; color: "transparent"; radius: 12 * u; border.color: Design.ThemeTokens.focus; border.width: root.clockFocused ? 2 : 0 } MouseArea { anchors.fill: parent; onClicked: { root.clockFocused = true; overlay.show() } } color: Design.ThemeTokens.text; font.pixelSize: 18 * u; font.weight: Font.Medium }
+        SystemIcon { anchors.right: clockHeader.left; anchors.rightMargin: 16 * u; y: 31 * u; width: 22 * u; height: 22 * u; symbol: "wifi"; opacity: backend.wifiEnabled ? 0.9 : 0.36 }
+        ClockDateHeader {
+            id: clockHeader
+            anchors.right: parent.right; anchors.rightMargin: Design.ThemeTokens.safe * u; y: 18 * u
+            unit: root.u; focused: root.clockFocused
+            reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality
+            timeText: clockService.timeText; dateText: clockService.dateText
+            onActivated: { root.clockFocused = true; overlay.show() }
+        }
         ScreenTransition {
             route: root.page; reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality
         Loader {
             anchors.fill: parent; active: page === "home" || page === "applications" || page === "controlCentre" || page === "quickSettings"
-            sourceComponent: HomeView { unit: root.u; apps: applications.applications; recent: applications.recent; focusedIndex: root.clockFocused ? -1 : navigation.index; organizing: root.organizing; reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality; developmentMode: root.dev; onActivated: function(id) { root.openAppId(id) } }
+            sourceComponent: HomeView { unit: root.u; apps: applications.applications; recent: applications.recent; focusedIndex: root.clockFocused ? -1 : navigation.index; heroIndex: navigation.index; organizing: root.organizing; reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality; developmentMode: root.dev; onActivated: function(id) { root.openAppId(id) } }
         }
         Loader {
             anchors.fill: parent; active: page === "sharing"
