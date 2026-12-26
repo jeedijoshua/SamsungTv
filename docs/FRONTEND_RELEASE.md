@@ -14,6 +14,8 @@ Implemented but awaiting external verification: live Open-Meteo HTTPS on a netwo
 
 Normal-launch wallpaper root cause: the Mac's saved profile was Eco (`visual.graphicsQuality=0`), whereas `--video-smoke` temporarily selected Premium. The Mac's saved profile is now Premium (`2`) with animated wallpaper enabled. The full QML `--wallpaper-regression` verifies the normal preference binding, bundled MP4, suspension and failure fallback; Debug/Release CTest pass. Desktop video frames and loop quality remain unverified in this execution environment, so the v1.0 tag remains withheld.
 
+Latest wallpaper continuity checkpoint: Premium retains one media player while the window is minimized and pauses/resumes decoding; navigation and environment changes leave it alone. Release CTest and the full offscreen wallpaper regression pass. Offline frame analysis of the original and derivative is blocked by AVFoundation `Cannot Decode` (-11821/-12911) in this session; FFmpeg is absent. No new video asset or seamless-loop claim was made. Ten visible loop boundaries and real video CPU/RSS/frame measurements remain mandatory desktop acceptance work.
+
 Unresolved frontend defect: none found in the tested offscreen configuration. Premium video remains an unverified frontend acceptance item. QML lint still reports context-property and delegate-scope warnings but exits successfully. Samsung IR, HDMI, graphics/audio/video drivers, authenticated phone remote, screen-sharing receiver, and certified app runtimes remain future OS work. No physical TV claims are made.
 
 Final route captures: [720p and 1080p](screenshots/release/). Exact launch command from repository root: `./build/release/kantos.app/Contents/MacOS/kantos --dev`.

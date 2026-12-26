@@ -129,9 +129,11 @@ int main(int argc, char *argv[]) {
             passed &= surface->property("videoActive").toBool() == backendAvailable;
             if (!backendAvailable) passed &= surface->property("layersRunning").toBool();
             surface->setProperty("suspended", true);
-            passed &= !surface->property("videoActive").toBool() && !surface->property("layersRunning").toBool();
+            passed &= surface->property("videoActive").toBool() == backendAvailable
+                && !surface->property("videoPlayingRequested").toBool() && !surface->property("layersRunning").toBool();
             surface->setProperty("suspended", false);
-            passed &= surface->property("videoActive").toBool() == backendAvailable;
+            passed &= surface->property("videoActive").toBool() == backendAvailable
+                && surface->property("videoPlayingRequested").toBool() == backendAvailable;
             surface->setProperty("failed", true);
             passed &= !surface->property("videoActive").toBool() && surface->property("layersRunning").toBool();
             qInfo() << "Normal wallpaper policy regression:" << (passed ? "passed" : "failed") << "backendAvailable" << backendAvailable;

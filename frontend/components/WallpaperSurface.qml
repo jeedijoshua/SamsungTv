@@ -5,6 +5,7 @@ Item {
     id: surface
     objectName: "wallpaperSurface"
     readonly property bool videoActive: videoLoader.active
+    readonly property bool videoPlayingRequested: videoLoader.item ? videoLoader.item.running : false
     readonly property bool videoRequested: preferences.videoRequested
     readonly property bool layersRunning: atmosphere.running
     property bool suspended: false
@@ -25,11 +26,13 @@ Item {
     Loader {
         id: videoLoader
         anchors.fill: parent
-        active: !surface.suspended && surface.videoRequested && videoWallpaperAvailable && !surface.failed
+        active: surface.videoRequested && videoWallpaperAvailable && !surface.failed
         source: active ? "VideoWallpaper.qml" : ""
+        onLoaded: item.running = !surface.suspended
         onStatusChanged: if (status === Loader.Error) { surface.failureReason = "VideoWallpaper component failed to load"; surface.failed = true; console.warn("Wallpaper:", surface.failureReason) }
         Connections { target: videoLoader.item; function onFailed(reason) { surface.failureReason = reason; surface.failed = true; console.warn("Wallpaper:", reason) } }
     }
+    onSuspendedChanged: if (videoLoader.item) videoLoader.item.running = !suspended
     AtmosphereLayer {
         id: atmosphere
         anchors.fill: parent
