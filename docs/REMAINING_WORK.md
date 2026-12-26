@@ -1,7 +1,7 @@
 # Remaining work before frontend v1.0
 
 1. Verify live Open-Meteo HTTPS and actual weather accuracy on a network-enabled host. Deterministic weather tests are complete.
-2. Verify Premium video decoding and loop quality in a desktop session with a usable display. This is the next frontend release gate. Headless macOS uses a tested layered fallback.
+2. Verify Premium video decoding and at least ten 19.917-second loop boundaries in a desktop session with a usable display. Inspect the halfway direction reversal and navigation during playback. This remains the frontend release gate. Headless macOS uses a tested layered fallback; offline FFmpeg decoding is not a substitute for Qt playback.
 3. Measure target ARM32 and physical-display performance before making hardware resource or latency claims.
 5. Implement authenticated local phone pairing, expiration, disconnect and revocation before displaying a QR code or enabling browser control.
 6. Integrate and verify real app runtimes, HDMI/tuner/storage/audio/network services and physical remote input. DRM services require licensed, compatible runtimes.

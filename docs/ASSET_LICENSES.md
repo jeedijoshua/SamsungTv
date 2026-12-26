@@ -13,4 +13,4 @@ All assets are local at runtime. No remote artwork service, paid icon pack, or p
 
 `assets/wallpaper/cottage.jpg` is a frame extracted from the user's supplied `gemini_generated_video_f070e906.mp4`. It is used with the user's authorization for this project. Third-party redistribution rights have not been independently established; preserve that provenance. The original video was not modified.
 
-`assets/wallpaper/cottage-silent.mp4` is a 720p video-only AVFoundation derivative of the same user-supplied cottage source. No audio track was included. The source is unchanged; the same provenance and redistribution limitations apply.
+`assets/wallpaper/cottage-silent.mp4` is a 720p, 24 FPS, H.264 video-only FFmpeg derivative of the same user-supplied cottage source. Its interior frames run backward after the original forward pass to close the loop without blending the cottage or dock. The still image now matches its first frame. No audio track is included. The source is unchanged; the same provenance and redistribution limitations apply.
