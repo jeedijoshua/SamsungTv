@@ -123,6 +123,17 @@ void CoreTests::preferencesPersist() {
     QCOMPARE(restored.wallpaper(), 1);
     preferences.setGraphicsQuality(99);
     QCOMPARE(preferences.graphicsQuality(), 0);
+    QVERIFY(!restored.videoRequested());
+    preferences.setAnimatedWallpaper(true);
+    preferences.setReducedMotion(false);
+    preferences.setGraphicsQuality(2);
+    QVERIFY(restored.videoRequested());
+    preferences.setReducedMotion(true);
+    QVERIFY(!restored.videoRequested());
+    preferences.setReducedMotion(false);
+    preferences.setAnimatedWallpaper(false);
+    QVERIFY(!restored.videoRequested());
+    preferences.setAnimatedWallpaper(true);
 }
 void CoreTests::overlayRestoresUnderlyingFocus() {
     Navigation nav; nav.home(); nav.setIndex(8, 12);

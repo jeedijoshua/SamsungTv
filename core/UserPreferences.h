@@ -9,6 +9,7 @@ class UserPreferences final : public QObject {
     Q_PROPERTY(bool reducedMotion READ reducedMotion WRITE setReducedMotion NOTIFY changed)
     Q_PROPERTY(int graphicsQuality READ graphicsQuality WRITE setGraphicsQuality NOTIFY changed)
     Q_PROPERTY(int wallpaper READ wallpaper WRITE setWallpaper NOTIFY changed)
+    Q_PROPERTY(bool videoRequested READ videoRequested NOTIFY changed)
 public:
     explicit UserPreferences(QObject *parent = nullptr, const QString &settingsFile = {})
         : QObject(parent), m_settings(settingsFile.isEmpty()
@@ -19,6 +20,7 @@ public:
     bool reducedMotion() const { return m_settings->value("accessibility/reducedMotion", false).toBool(); }
     int graphicsQuality() const { return qBound(0, m_settings->value("visual/graphicsQuality", 1).toInt(), 2); }
     int wallpaper() const { return qBound(0, m_settings->value("visual/wallpaper", 0).toInt(), 1); }
+    bool videoRequested() const { return graphicsQuality() == 2 && animatedWallpaper() && !reducedMotion(); }
     void setReducedMotion(bool value) {
         if (value == reducedMotion()) return;
         m_settings->setValue("accessibility/reducedMotion", value); emit changed();

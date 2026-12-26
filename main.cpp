@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <sys/resource.h>
 #include <QTemporaryDir>
+#include <QFile>
 #ifdef Q_OS_MACOS
 #include <mach/mach.h>
 #endif
@@ -37,7 +38,7 @@ int main(int argc, char *argv[]) {
     QTemporaryDir validationSettings;
     bool automated = false;
     for (const auto &arg : app.arguments())
-        automated |= arg.startsWith("--capture") || arg.contains("smoke") || arg == "--measure" || arg == "--stability";
+        automated |= arg.startsWith("--capture") || arg.contains("smoke") || arg == "--measure" || arg == "--stability" || arg == "--wallpaper-regression";
 
     auto mock = std::make_shared<MockServices>();
     Backend backend(mock, mock, mock, mock, mock, mock, mock, mock, mock, mock);
@@ -101,6 +102,42 @@ int main(int argc, char *argv[]) {
 #endif
     engine.load(QUrl(QStringLiteral("qrc:/Main.qml")));
     if (engine.rootObjects().isEmpty()) return 1;
+    const bool wallpaperAssetPresent = QFile::exists(QStringLiteral(":/assets/wallpaper/cottage-silent.mp4"));
+    if (app.arguments().contains(QStringLiteral("--dev")) || app.arguments().contains(QStringLiteral("--wallpaper-regression"))) {
+        auto report = [&preferences, &engine, wallpaperAssetPresent]() {
+            auto *surface = engine.rootObjects().first()->findChild<QObject *>("wallpaperSurface");
+            const QStringList profiles = {"Eco", "Balanced", "Premium"};
+            qInfo().noquote() << "Wallpaper profile:" << profiles.at(preferences.graphicsQuality())
+                << "animated:" << preferences.animatedWallpaper() << "reducedMotion:" << preferences.reducedMotion()
+                << "requested:" << preferences.videoRequested() << "assetBundled:" << wallpaperAssetPresent
+                << "loaderActive:" << (surface && surface->property("videoActive").toBool())
+                << "fallback:" << (surface && surface->property("layersRunning").toBool())
+                << "failure:" << (surface ? surface->property("failureReason").toString() : QString());
+        };
+        QTimer::singleShot(0, &app, report);
+        QObject::connect(&preferences, &UserPreferences::changed, &app, [report] { QTimer::singleShot(0, report); });
+    }
+    if (app.arguments().contains(QStringLiteral("--wallpaper-regression"))) {
+        auto *surface = engine.rootObjects().first()->findChild<QObject *>("wallpaperSurface");
+        navigation.home();
+        preferences.setGraphicsQuality(0);
+        QTimer::singleShot(250, &app, [&app, &engine, &preferences, surface, wallpaperAssetPresent] {
+            bool passed = wallpaperAssetPresent && surface && !preferences.videoRequested() && !surface->property("videoActive").toBool();
+            preferences.setGraphicsQuality(2);
+            passed &= preferences.videoRequested() && surface->property("videoRequested").toBool();
+            const bool backendAvailable = engine.rootContext()->contextProperty("videoWallpaperAvailable").toBool();
+            passed &= surface->property("videoActive").toBool() == backendAvailable;
+            if (!backendAvailable) passed &= surface->property("layersRunning").toBool();
+            surface->setProperty("suspended", true);
+            passed &= !surface->property("videoActive").toBool() && !surface->property("layersRunning").toBool();
+            surface->setProperty("suspended", false);
+            passed &= surface->property("videoActive").toBool() == backendAvailable;
+            surface->setProperty("failed", true);
+            passed &= !surface->property("videoActive").toBool() && surface->property("layersRunning").toBool();
+            qInfo() << "Normal wallpaper policy regression:" << (passed ? "passed" : "failed") << "backendAvailable" << backendAvailable;
+            app.exit(passed ? 0 : 5);
+        });
+    }
     if (animationCheck) {
         navigation.home(); preferences.setGraphicsQuality(0);
         auto passed = std::make_shared<bool>(true);

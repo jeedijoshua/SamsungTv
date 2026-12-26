@@ -2,7 +2,7 @@ import QtQuick 2.15
 import QtMultimedia
 Item {
     id: video
-    signal failed()
+    signal failed(string reason)
     MediaPlayer {
         id: player
         source: "qrc:/assets/wallpaper/cottage-silent.mp4"
@@ -10,7 +10,7 @@ Item {
         videoOutput: output
         audioOutput: null
         Component.onCompleted: play()
-        onErrorOccurred: { console.warn("Wallpaper decoder failed; using static fallback"); video.failed() }
+        onErrorOccurred: video.failed("Decoder error: " + errorString)
         onPlaybackStateChanged: console.info("Wallpaper playback state", playbackState)
         onPositionChanged: function(position) { if (position < 200) console.info("Wallpaper loop position", position) }
     }
