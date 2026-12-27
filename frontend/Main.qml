@@ -25,9 +25,11 @@ Window {
     property bool dialogOpen: pendingPower !== "" || sharing.state === "Awaiting authorization · demo"
     property bool dev: developmentMode
     Binding { target: Design.ThemeTokens; property: "environmentMode"; value: environment.atmosphere }
+    Binding { target: Design.ThemeTokens; property: "reducedMotion"; value: preferences.reducedMotion }
+    Binding { target: Design.ThemeTokens; property: "graphicsQuality"; value: preferences.graphicsQuality }
     property var rows: rowsFor(page)
     function tabFor(screen) {
-        if (screen === "home" || screen === "applications") return 0
+        if (screen === "home" || screen === "applications" || screen === "controlCentre" || screen === "quickSettings") return 0
         if (screen === "streaming") return 1
         if (screen === "inputs" || screen === "sharing") return 2
         if (screen === "media") return 3

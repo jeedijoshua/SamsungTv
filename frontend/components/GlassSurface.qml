@@ -9,11 +9,12 @@ Rectangle {
     property real materialUnit: 1
     property bool strong: false
     property bool modal: false
+    readonly property bool layeredMaterial: quality === 2 || (quality === 1 && (strong || modal || focused))
     radius: Design.ThemeTokens.radiusMedium * materialUnit
     color: focused ? Design.ThemeTokens.rowFocused : (strong ? Design.ThemeTokens.panelStrong : Design.ThemeTokens.panel)
     border.width: focused ? 1.5 * materialUnit : (quality === 0 ? 0.7 * materialUnit : 1 * materialUnit)
     border.color: focused ? Design.ThemeTokens.focus : Design.ThemeTokens.edge
-    gradient: quality === 0 ? undefined : materialGradient
+    gradient: layeredMaterial ? materialGradient : undefined
     Gradient {
         id: materialGradient
         GradientStop {

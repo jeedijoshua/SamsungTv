@@ -18,7 +18,7 @@ Item {
     enabled: open
     opacity: open ? 1 : 0
     Behavior on opacity { NumberAnimation { duration: Design.MotionTokens.duration(centre.open ? Design.MotionTokens.panel : Design.MotionTokens.panelClose, centre.reducedMotion, centre.quality); easing.type: Design.MotionTokens.easing } }
-    Rectangle { anchors.fill: parent; color: Design.ThemeTokens.scrim; opacity: centre.open ? 1 : 0 }
+    Rectangle { anchors.fill: parent; color: Design.ThemeTokens.scrim }
     MouseArea { anchors.fill: parent; onClicked: centre.dismissed() }
     Design.GlassSurface {
         id: panel

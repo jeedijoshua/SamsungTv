@@ -1,5 +1,19 @@
 # Performance evidence
 
+## Final Liquid Glass samples · macOS Qt offscreen · 27 December 2026
+
+Release Home, 1280 × 720, sequential 30-second samples. No build or capture ran during these samples. First-frame time excludes the normal splash. CPU is process user plus system time divided by elapsed time, normalized to one core. Premium selected the layered fallback because Qt offscreen cannot decode the macOS video wallpaper; these numbers contain no video decode cost.
+
+| Profile | First frame | Resident bytes | Process CPU / elapsed | One-core CPU | Frame intervals |
+|---|---:|---:|---:|---:|---|
+| Eco | 184 ms | 92,553,216 | 0.355 s / 29.948 s | 1.19% | 21 sparse intervals; median 15 ms, p95 201 ms |
+| Balanced, simplified material | 153 ms | 93,880,320 | 15.077 s / 29.773 s | 50.64% | 1,852 intervals; median 15 ms, p95 18 ms |
+| Premium fallback | 151 ms | 94,273,536 | 16.193 s / 29.925 s | 54.12% | 1,862 intervals; median 15 ms, p95 18 ms |
+
+An earlier Balanced sample with gradients on all cards was 54.42% of one core and 94,240,768 resident bytes over 29.929 seconds. Simplifying Balanced material was followed by a 50.64% sample, but single runs do not establish a causal savings. The prior pre-glass Balanced observation of 35.25% was measured under different conditions, so it cannot be used as a strict baseline; increased offscreen CPU remains a performance watch item. Eco stops continuous decorative rendering. The sparse Eco p95 is an inter-frame gap, not a dropped-frame measurement. Frame-swap intervals do not measure GPU render time or actual navigation input-to-photon latency. No physical TV result is inferred.
+
+A 900.025-second Qt offscreen navigation run completed 9,000 actions at 10 actions/s with Eco → Balanced → Premium fallback switching at five-minute intervals. The initial attempt was interrupted by host suspension and reached only 7,105 actions; this completed retry used `caffeinate` to keep the Mac awake. No crash, freeze, or focus failure was reported. Resident memory was 121,176,064 bytes at minute 1, 125,239,296 at minute 5, 152,223,744 at minute 6 after Balanced loaded, 153,174,016 at minute 10, and 153,223,168 at minute 15. Peak RSS was 153,223,168 bytes (about 146.1 MiB). The final nine minutes changed by about 1.0 MB, with the last five minutes nearly flat; this trace does not show unbounded growth. Total process CPU time was 350 s user + 22 s system, about 41.3% of one core averaged across the navigation workload. The final minute had 3,805 frame-swap intervals, median 15 ms and p95 21 ms. A brief final-build check for the reduced-motion color binding followed the run's start; that binding changes transition duration, not material layers. The sustained run used the same glass geometry and profile rules as the final build. These remain macOS offscreen figures with no video decoder or Samsung hardware.
+
 ## Clock and adaptive shading refinement: macOS offscreen
 
 Release, 1280 × 720, 30-second Home samples on 26 December 2026, with the minute-aligned clock and feathered right-edge shade. Samples ran sequentially; screenshot capture and some builds overlapped the first two, so these are development observations rather than isolated benchmarks. CPU is process user plus system time divided by elapsed time on one core. Premium used the layered fallback because the managed offscreen host cannot construct macOS video playback.

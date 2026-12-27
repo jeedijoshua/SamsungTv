@@ -1,0 +1,227 @@
+diff --git a/docs/DESIGN_SYSTEM.md b/docs/DESIGN_SYSTEM.md
+index b5190e7..a70f389 100644
+--- a/docs/DESIGN_SYSTEM.md
++++ b/docs/DESIGN_SYSTEM.md
+@@ -1,10 +1,18 @@
+ # KantOS visual and motion system
+ 
+-## Final glass material refinement · 27 December 2026
++## Frozen Liquid Glass material · 27 December 2026
+ 
+-`GlassSurface.qml` is the shared neutral material for the navigation capsule, active tab, status group, Home hero, application dock, circular icon wells, quick tools, recent footer, Settings rows, Control Centre, dialog and notification. The `ThemeTokens` palette now uses a dark `#101820` foundation, white and warm specular edges, and a champagne focus border. The material uses one three-stop vertical gradient and a one-pixel top reflection; it does not use blur, framebuffer capture or a shader. Modal panels use a denser neutral gradient to keep controls readable over the wallpaper. The existing application art and icon colors are unchanged.
++`GlassSurface.qml` is the single lightweight material component. `ThemeTokens.qml` supplies neutral foundations (`#151C26`), ivory text (`#F7F4EF`), champagne focus (`#F3C995`) and warm specular edges. Its predefined Morning, Day, Evening, Night and Rain density values update only with the existing environment state. Three vertical color stops and a one-pixel reflection approximate optical depth; no live blur, framebuffer sampling, shader or extra video decoder is used. The root Control Centre scrim now fades with the overlay in both directions.
+ 
+-Eco disables the material gradient and top reflection, while Balanced and Premium retain a static reflection with different opacity. Focus and press motion still use the existing interruptible duration tokens; reduced motion applies to the material color and border transitions. Morning and Day use a slightly denser neutral foundation than darker environments through shared tokens, with a 320 ms color transition. The approved layout, seven-column dock, wallpaper and service boundaries are unchanged.
++Premium uses the three-stop material on every glass surface. Balanced limits it to prominent, modal and focused surfaces. Eco uses a translucent foundation and fine border without the gradient or reflection. All modes retain the approved geometry, artwork, font and seven-card dock. Shared color transitions use the persisted graphics mode and reduced-motion preference; focus transitions use the existing motion tokens. This is the visual freeze; later changes should address integration, accessibility, compatibility or defects.
++
++Final [Home, Settings and Control Centre captures](screenshots/glass-freeze/) were inspected at 1280 × 720 and 1920 × 1080. Morning, Day, Evening, Night, Rain and a long-date stress capture were inspected at 720p; Day and Rain also at 1080p. The status date truncates inside its allotted region for an unusually long locale string.
++
++## Previous material checkpoint · 27 December 2026
++
++`GlassSurface.qml` is the shared neutral material for the navigation capsule, active tab, status group, Home hero, application dock, circular icon wells, quick tools, recent footer, Settings rows, Control Centre, dialog and notification. The checkpoint established a three-stop vertical gradient and a one-pixel top reflection without blur, framebuffer capture or a shader. Modal panels use a denser neutral gradient to keep controls readable over the wallpaper. The existing application art and icon colors are unchanged. The frozen palette and profile rules are specified above.
++
++Eco disables the material gradient and top reflection, while Balanced and Premium retain a static reflection with different opacity. Focus and press motion still use the existing interruptible duration tokens; reduced motion applies to the material color and border transitions. The approved layout, seven-column dock, wallpaper and service boundaries are unchanged.
+ 
+ The shell uses the original cottage landscape, Twilight Glass surfaces, and bundled Inter typography. A single root-owned `GlobalHeader` remains mounted on normal shell routes. Home has a selected-app hero, seven-card dock, six quick tools, and compact footer; the 12-app library retains the configurable six-column arrangement. tvOS informs spacing and remote interaction; no Apple assets, fonts, or code are bundled. `ThemeTokens.qml` supplies shared colors and geometry, `MotionTokens.qml` supplies motion timing, and `IconRegistry.qml` maps semantic icons to local SVGs.
+ 
+diff --git a/docs/FRONTEND_RELEASE.md b/docs/FRONTEND_RELEASE.md
+index b4d0206..4bdfc9c 100644
+--- a/docs/FRONTEND_RELEASE.md
++++ b/docs/FRONTEND_RELEASE.md
+@@ -1,5 +1,7 @@
+ # Frontend acceptance status — 27 December 2026
+ 
++Visual design is frozen as a release candidate: `GlassSurface` now applies one neutral environment-aware material across the approved shell. Premium renders all static gradient layers; Balanced restricts them to major and focused surfaces; Eco uses a flat translucent foundation and edge. Shared color transitions honor reduced motion. The Control Centre dim reverses smoothly, and direct Control Centre route aliases correctly retain the Home tab. [Final 720p/1080p captures](screenshots/glass-freeze/) cover Home, Settings, Control Centre and environmental appearances. Release build, CTest, focused regressions, 18-route smoke and a 900.025-second, 9,000-action offscreen stability retry passed; actual Mac measurements are in [PERFORMANCE.md](PERFORMANCE.md). Layout, wallpaper, assets, branding and services are unchanged. The managed checkout could not write `.git/index`, so the requested local commit is pending; [glass-freeze.patch](checkpoints/glass-freeze.patch) and the working tree preserve the changes. The desktop video loop gate described below is still open, so `frontend-v1.0` is not tagged.
++
+ Final material refinement: the colored surface palette was replaced by `GlassSurface.qml` and neutral `ThemeTokens` values across the shell. Fresh [Full HD Home](screenshots/home-full-hd.jpg), [Control Centre](screenshots/control-glass-1080.jpg), [Settings](screenshots/settings-glass-1080.jpg), [HDMI Inputs](screenshots/inputs-glass-1080.jpg), [Media Player](screenshots/media-glass-1080.jpg), [Day](screenshots/day-glass-1080.jpg), [Night](screenshots/night-glass-1080.jpg), and [Rain](screenshots/rain-glass-1080.jpg) captures were visually inspected. Matching 1280 × 720 exports for Home, Control Centre, Settings, Inputs and Media are saved with `-720` names. The shared material adds static gradients, top-edge highlights and neutral focus illumination without live blur. Day and Morning use slightly denser glass, updated only when environmental state changes. The hero artwork is inset within its rounded glass well to avoid protruding square corners. The approved layout, icons, branding, remote navigation, services and wallpaper were preserved.
+ 
+ The Release build and core CTest pass. The final Mac GUI smoke visit covered 18 routes with no QML runtime warnings. It reported 94 frame-swap samples with 16 ms median, 18 ms p95 and 40 ms maximum; `/usr/bin/time -l` reported 196,657,152 bytes maximum RSS (187.5 MiB), 0.44 seconds user CPU and 0.13 seconds system CPU over 1.89 seconds elapsed. The earlier pre-refinement route smoke reported 196,313,088 bytes maximum RSS; the 344,064-byte difference is within brief-run variation and does not establish a sustained memory result. Navigation smoke passed 560 semantic actions in 20,842 microseconds. Animation and wallpaper-policy regressions passed, including Control Centre interruption and reduced motion. These are brief macOS measurements, not an ARM32 benchmark or sustained video measurement. `qmllint` exits successfully but still reports existing context-property and delegate-scope warnings. The existing Premium video loop and physical TV acceptance gates remain unresolved. No release tag is justified.
+diff --git a/docs/PERFORMANCE.md b/docs/PERFORMANCE.md
+index 5a35a8f..38608ab 100644
+--- a/docs/PERFORMANCE.md
++++ b/docs/PERFORMANCE.md
+@@ -1,5 +1,19 @@
+ # Performance evidence
+ 
++## Final Liquid Glass samples · macOS Qt offscreen · 27 December 2026
++
++Release Home, 1280 × 720, sequential 30-second samples. No build or capture ran during these samples. First-frame time excludes the normal splash. CPU is process user plus system time divided by elapsed time, normalized to one core. Premium selected the layered fallback because Qt offscreen cannot decode the macOS video wallpaper; these numbers contain no video decode cost.
++
++| Profile | First frame | Resident bytes | Process CPU / elapsed | One-core CPU | Frame intervals |
++|---|---:|---:|---:|---:|---|
++| Eco | 184 ms | 92,553,216 | 0.355 s / 29.948 s | 1.19% | 21 sparse intervals; median 15 ms, p95 201 ms |
++| Balanced, simplified material | 153 ms | 93,880,320 | 15.077 s / 29.773 s | 50.64% | 1,852 intervals; median 15 ms, p95 18 ms |
++| Premium fallback | 151 ms | 94,273,536 | 16.193 s / 29.925 s | 54.12% | 1,862 intervals; median 15 ms, p95 18 ms |
++
++An earlier Balanced sample with gradients on all cards was 54.42% of one core and 94,240,768 resident bytes over 29.929 seconds. Simplifying Balanced material was followed by a 50.64% sample, but single runs do not establish a causal savings. The prior pre-glass Balanced observation of 35.25% was measured under different conditions, so it cannot be used as a strict baseline; increased offscreen CPU remains a performance watch item. Eco stops continuous decorative rendering. The sparse Eco p95 is an inter-frame gap, not a dropped-frame measurement. Frame-swap intervals do not measure GPU render time or actual navigation input-to-photon latency. No physical TV result is inferred.
++
++A 900.025-second Qt offscreen navigation run completed 9,000 actions at 10 actions/s with Eco → Balanced → Premium fallback switching at five-minute intervals. The initial attempt was interrupted by host suspension and reached only 7,105 actions; this completed retry used `caffeinate` to keep the Mac awake. No crash, freeze, or focus failure was reported. Resident memory was 121,176,064 bytes at minute 1, 125,239,296 at minute 5, 152,223,744 at minute 6 after Balanced loaded, 153,174,016 at minute 10, and 153,223,168 at minute 15. Peak RSS was 153,223,168 bytes (about 146.1 MiB). The final nine minutes changed by about 1.0 MB, with the last five minutes nearly flat; this trace does not show unbounded growth. Total process CPU time was 350 s user + 22 s system, about 41.3% of one core averaged across the navigation workload. The final minute had 3,805 frame-swap intervals, median 15 ms and p95 21 ms. A brief final-build check for the reduced-motion color binding followed the run's start; that binding changes transition duration, not material layers. The sustained run used the same glass geometry and profile rules as the final build. These remain macOS offscreen figures with no video decoder or Samsung hardware.
++
+ ## Clock and adaptive shading refinement: macOS offscreen
+ 
+ Release, 1280 × 720, 30-second Home samples on 26 December 2026, with the minute-aligned clock and feathered right-edge shade. Samples ran sequentially; screenshot capture and some builds overlapped the first two, so these are development observations rather than isolated benchmarks. CPU is process user plus system time divided by elapsed time on one core. Premium used the layered fallback because the managed offscreen host cannot construct macOS video playback.
+diff --git a/docs/REMAINING_WORK.md b/docs/REMAINING_WORK.md
+index 3e1bb93..e562358 100644
+--- a/docs/REMAINING_WORK.md
++++ b/docs/REMAINING_WORK.md
+@@ -1,5 +1,7 @@
+ # Remaining work before frontend v1.0
+ 
++The frontend visual design is frozen as a release candidate. The new neutral glass material needs no paid dependency or runtime blur. A controlled macOS offscreen sample showed higher Balanced/Premium CPU than an older non-comparable pre-glass observation; recheck and tune on a physical target before claiming an embedded performance goal. The mandatory visible Premium video loop acceptance gate below is still open. The requested visual-freeze commit is pending because this managed checkout cannot write the Git index; the working tree and [patch checkpoint](checkpoints/glass-freeze.patch) are recoverable. Future visual changes should be limited to integration, accessibility, compatibility and bug fixes.
++
+ The final icon pass uses original referential vector marks, not downloaded official logo assets. Confirm each trademark owner's distribution terms before publicly bundling official marks. The requested visual reference image was unavailable in this session; compare the saved final screenshots against it when provided. Premium video playback and visible loop boundaries remain a separate manual desktop acceptance gate.
+ 
+ Cinematic Home layout checkpoint: visual comparison to the user's reference image remains pending because that image was not attached in this session. The weather service exposes rain state but no validated temperature, so the header omits temperature. Network status is explicitly labeled demo until a physical network adapter exists. The status header does not present inferred values as measurements.
+diff --git a/docs/TESTING.md b/docs/TESTING.md
+index e1df25e..c799082 100644
+--- a/docs/TESTING.md
++++ b/docs/TESTING.md
+@@ -1,5 +1,7 @@
+ # Testing record
+ 
++27 December glass freeze: final 720p/1080p Home, Settings and Control Centre Qt offscreen captures plus Morning, Day, Evening, Night, Rain and long-date captures were inspected in [glass-freeze](screenshots/glass-freeze/). No overlap, corner leak or focus-border clipping was observed in these representative states. The long locale string is bounded and elided inside the status group. These stills do not verify live video playback or animation continuity. Release build, Release CTest (one suite), `--interaction-smoke --dev`, `--wallpaper-regression --dev`, and `--animation-smoke --dev` all exited successfully under Qt offscreen. Interaction smoke checked 560 directional actions, modal behavior, focus restoration and the direct Control Centre alias's Home tab. The final rebuild and repeat CTest, interaction and animation checks passed after adding reduced-motion binding to shared colors. The final route smoke visited 18 screens with no QML runtime warning (115 frame swaps, median 15 ms, p95 19 ms, maximum 31 ms). `qmllint` exited 0 on changed QML, with the existing context-property/import warnings. The first stability attempt was interrupted by host sleep at 7,105 actions. The sleep-prevented retry completed 900.025 seconds and 9,000 actions with exit 0; profile switches, repeated navigation and Control Centre actions completed. See [performance evidence](PERFORMANCE.md) for its memory and frame trace. This remains offscreen fallback testing, not desktop video or television verification.
++
+ 27 December final visual refinement: Release build, core CTest, interaction smoke, wallpaper policy, interrupted animation, and changed-QML lint passed offscreen. The interaction smoke checks a persistent GlobalHeader and correct selected tab through internal routes, clock/Control Centre focus restoration, internal-header remote navigation, modal isolation, and notification placement below the header. [Final polish captures](screenshots/final-polish/) were inspected at 1280×720 and 1920×1080 for Home, Streaming, HDMI Inputs, Media Player, Settings, System information and Control Centre. A notification capture confirms it does not overlap the header. Offscreen rendering does not verify physical display playback or target TV performance.
+ 
+ 27 December cinematic layout: Release build and core CTest passed. Offscreen `--interaction-smoke --dev` passed dock → status → Control Centre → Back focus restoration, quick-tool opening, Apps library return, Streaming tab selection, and modal isolation. `--wallpaper-regression` and `--animation-smoke` passed. `qmllint` found no syntax errors in changed QML; existing context-property warnings remain. [Captures](screenshots/cinematic/) include Home, Settings and Control Centre at 1280×720 and 1920×1080, plus Apps and Streaming at 720p. These are Qt offscreen captures; they do not verify desktop Premium video decoding or physical TV performance.
+diff --git a/frontend/Main.qml b/frontend/Main.qml
+index c1b2384..17a08bf 100644
+--- a/frontend/Main.qml
++++ b/frontend/Main.qml
+@@ -25,9 +25,11 @@ Window {
+     property bool dialogOpen: pendingPower !== "" || sharing.state === "Awaiting authorization · demo"
+     property bool dev: developmentMode
+     Binding { target: Design.ThemeTokens; property: "environmentMode"; value: environment.atmosphere }
++    Binding { target: Design.ThemeTokens; property: "reducedMotion"; value: preferences.reducedMotion }
++    Binding { target: Design.ThemeTokens; property: "graphicsQuality"; value: preferences.graphicsQuality }
+     property var rows: rowsFor(page)
+     function tabFor(screen) {
+-        if (screen === "home" || screen === "applications") return 0
++        if (screen === "home" || screen === "applications" || screen === "controlCentre" || screen === "quickSettings") return 0
+         if (screen === "streaming") return 1
+         if (screen === "inputs" || screen === "sharing") return 2
+         if (screen === "media") return 3
+diff --git a/frontend/components/ControlCentreOverlay.qml b/frontend/components/ControlCentreOverlay.qml
+index 8dd5d36..445fa56 100644
+--- a/frontend/components/ControlCentreOverlay.qml
++++ b/frontend/components/ControlCentreOverlay.qml
+@@ -18,7 +18,7 @@ Item {
+     enabled: open
+     opacity: open ? 1 : 0
+     Behavior on opacity { NumberAnimation { duration: Design.MotionTokens.duration(centre.open ? Design.MotionTokens.panel : Design.MotionTokens.panelClose, centre.reducedMotion, centre.quality); easing.type: Design.MotionTokens.easing } }
+-    Rectangle { anchors.fill: parent; color: Design.ThemeTokens.scrim; opacity: centre.open ? 1 : 0 }
++    Rectangle { anchors.fill: parent; color: Design.ThemeTokens.scrim }
+     MouseArea { anchors.fill: parent; onClicked: centre.dismissed() }
+     Design.GlassSurface {
+         id: panel
+diff --git a/frontend/components/GlassSurface.qml b/frontend/components/GlassSurface.qml
+index d728e2f..0145042 100644
+--- a/frontend/components/GlassSurface.qml
++++ b/frontend/components/GlassSurface.qml
+@@ -9,11 +9,12 @@ Rectangle {
+     property real materialUnit: 1
+     property bool strong: false
+     property bool modal: false
++    readonly property bool layeredMaterial: quality === 2 || (quality === 1 && (strong || modal || focused))
+     radius: Design.ThemeTokens.radiusMedium * materialUnit
+     color: focused ? Design.ThemeTokens.rowFocused : (strong ? Design.ThemeTokens.panelStrong : Design.ThemeTokens.panel)
+     border.width: focused ? 1.5 * materialUnit : (quality === 0 ? 0.7 * materialUnit : 1 * materialUnit)
+     border.color: focused ? Design.ThemeTokens.focus : Design.ThemeTokens.edge
+-    gradient: quality === 0 ? undefined : materialGradient
++    gradient: layeredMaterial ? materialGradient : undefined
+     Gradient {
+         id: materialGradient
+         GradientStop {
+diff --git a/frontend/components/ThemeTokens.qml b/frontend/components/ThemeTokens.qml
+index 99d672b..c4bb7e2 100644
+--- a/frontend/components/ThemeTokens.qml
++++ b/frontend/components/ThemeTokens.qml
+@@ -3,43 +3,46 @@ import QtQuick 2.15
+ 
+ QtObject {
+     property string environmentMode: "Night"
+-    readonly property color midnight: "#101820"
++    property bool reducedMotion: false
++    property int graphicsQuality: 1
++    readonly property color midnight: "#151C26"
+     readonly property color twilight: "#586068"
+     readonly property color lavender: "#54465F"
+     readonly property color teal: "#395450"
+-    readonly property color gold: "#F2C58F"
+-    readonly property color ivory: "#F5F3EF"
++    readonly property color gold: "#F3C995"
++    readonly property color ivory: "#F7F4EF"
+     readonly property color ink: midnight
+     readonly property color text: ivory
+-    readonly property color muted: "#C4C9CF"
++    readonly property color muted: "#C9CDD3"
+     readonly property color soft: "#AEB5BD"
+     readonly property color accent: gold
+     readonly property color focus: gold
+-    readonly property bool brightEnvironment: environmentMode === "Morning" || environmentMode === "Day"
+-    property color panel: brightEnvironment ? "#a6101820" : "#89101820"
+-    property color panelStrong: brightEnvironment ? "#d4101820" : "#ba101820"
+-    property color row: brightEnvironment ? "#ac25292d" : "#8e25292d"
+-    property color rowFocused: brightEnvironment ? "#cb4d4d48" : "#b44d4d48"
+-    readonly property color glassTop: brightEnvironment ? "#bc45494a" : "#a545494a"
+-    readonly property color glassMiddle: brightEnvironment ? "#b3262a2d" : "#a0262a2d"
+-    readonly property color glassBottom: brightEnvironment ? "#a9171d20" : "#94171d20"
+-    readonly property color glassStrongTop: brightEnvironment ? "#d63c4042" : "#c53c4042"
+-    readonly property color glassStrongMiddle: brightEnvironment ? "#d225292d" : "#c325292d"
+-    readonly property color glassStrongBottom: brightEnvironment ? "#d8171c20" : "#c8171c20"
+-    readonly property color glassModalTop: "#e43c4042"
+-    readonly property color glassModalMiddle: "#e325292d"
+-    readonly property color glassModalBottom: "#e8171c20"
+-    readonly property color glassFocusTop: "#d05c5850"
+-    readonly property color glassFocusMiddle: "#bd41423f"
+-    readonly property color glassFocusBottom: "#b925292a"
++    readonly property int environmentDensity: environmentMode === "Day" ? 4 : environmentMode === "Morning" ? 3 : environmentMode === "Rain" ? 3 : environmentMode === "Evening" ? 2 : 1
++    readonly property bool brightEnvironment: environmentDensity >= 3
++    property color panel: environmentDensity === 4 ? "#aa151c26" : environmentDensity === 3 ? "#a1151c26" : environmentDensity === 2 ? "#93151c26" : "#88151c26"
++    property color panelStrong: environmentDensity === 4 ? "#d6151c26" : environmentDensity === 3 ? "#ce151c26" : environmentDensity === 2 ? "#c3151c26" : "#b9151c26"
++    property color row: environmentDensity === 4 ? "#ae222830" : environmentDensity === 3 ? "#a5222830" : environmentDensity === 2 ? "#98222830" : "#8c222830"
++    property color rowFocused: environmentDensity === 4 ? "#c34b4b48" : environmentDensity === 3 ? "#bc4b4b48" : environmentDensity === 2 ? "#b24b4b48" : "#a94b4b48"
++    readonly property color glassTop: environmentDensity === 4 ? "#c143494d" : environmentDensity === 3 ? "#b743494d" : environmentDensity === 2 ? "#ae43494d" : "#a343494d"
++    readonly property color glassMiddle: environmentDensity === 4 ? "#ba252b30" : environmentDensity === 3 ? "#af252b30" : environmentDensity === 2 ? "#a6252b30" : "#9b252b30"
++    readonly property color glassBottom: environmentDensity === 4 ? "#b0151c26" : environmentDensity === 3 ? "#a5151c26" : environmentDensity === 2 ? "#9b151c26" : "#91151c26"
++    readonly property color glassStrongTop: environmentDensity >= 3 ? "#d43d4347" : "#c43d4347"
++    readonly property color glassStrongMiddle: environmentDensity >= 3 ? "#d0282e33" : "#c0282e33"
++    readonly property color glassStrongBottom: environmentDensity >= 3 ? "#d1151c26" : "#c1151c26"
++    readonly property color glassModalTop: "#e43d4347"
++    readonly property color glassModalMiddle: "#e3293036"
++    readonly property color glassModalBottom: "#e8151c26"
++    readonly property color glassFocusTop: "#ca4b4b47"
++    readonly property color glassFocusMiddle: "#ba303338"
++    readonly property color glassFocusBottom: "#b51b222b"
+     readonly property color edge: "#5cFFFFFF"
+-    readonly property color specular: "#78FFF4E4"
+-    readonly property color shadow: "#4a000000"
+-    readonly property color scrim: "#ac080c11"
+-    Behavior on panel { ColorAnimation { duration: 320 } }
+-    Behavior on panelStrong { ColorAnimation { duration: 320 } }
+-    Behavior on row { ColorAnimation { duration: 320 } }
+-    Behavior on rowFocused { ColorAnimation { duration: 320 } }
++    readonly property color specular: "#78FFF0D9"
++    readonly property color shadow: "#4a080D15"
++    readonly property color scrim: "#ac080D15"
++    Behavior on panel { ColorAnimation { duration: MotionTokens.duration(320, reducedMotion, graphicsQuality) } }
++    Behavior on panelStrong { ColorAnimation { duration: MotionTokens.duration(320, reducedMotion, graphicsQuality) } }
++    Behavior on row { ColorAnimation { duration: MotionTokens.duration(320, reducedMotion, graphicsQuality) } }
++    Behavior on rowFocused { ColorAnimation { duration: MotionTokens.duration(320, reducedMotion, graphicsQuality) } }
+     readonly property int safe: 70
+     readonly property int space1: 6
+     readonly property int space2: 12
+diff --git a/main.cpp b/main.cpp
+index 2694ffc..a033d49 100644
+--- a/main.cpp
++++ b/main.cpp
+@@ -424,6 +424,9 @@ int main(int argc, char *argv[]) {
+             action("inputs"); action("down"); action("control");
+             passed &= navigation.screen() == modalRoute && !overlay.open();
+             action("back"); passed &= root->property("pendingPower").toString().isEmpty();
++            navigation.go(QStringLiteral("controlCentre"));
++            QCoreApplication::processEvents();
++            passed &= globalHeader && globalHeader->property("tabIndex").toInt() == 0;
+             qInfo() << "QML interaction smoke:" << (passed ? "passed" : "failed");
+             app.exit(passed ? 0 : 3);
+         });

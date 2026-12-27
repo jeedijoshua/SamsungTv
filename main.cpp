@@ -424,6 +424,9 @@ int main(int argc, char *argv[]) {
             action("inputs"); action("down"); action("control");
             passed &= navigation.screen() == modalRoute && !overlay.open();
             action("back"); passed &= root->property("pendingPower").toString().isEmpty();
+            navigation.go(QStringLiteral("controlCentre"));
+            QCoreApplication::processEvents();
+            passed &= globalHeader && globalHeader->property("tabIndex").toInt() == 0;
             qInfo() << "QML interaction smoke:" << (passed ? "passed" : "failed");
             app.exit(passed ? 0 : 3);
         });
