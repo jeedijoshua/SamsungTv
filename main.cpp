@@ -131,6 +131,83 @@ int main(int argc, char *argv[]) {
 #endif
     engine.load(QUrl(QStringLiteral("qrc:/Main.qml")));
     if (engine.rootObjects().isEmpty()) return 1;
+    for (const QString &argument : app.arguments()) if (argument.startsWith(QStringLiteral("--media-smoke="))) {
+        const QString path = argument.mid(QStringLiteral("--media-smoke=").size());
+        navigation.go(QStringLiteral("media"));
+        auto *media = services.media();
+        if (!media->openFile(path)) {
+            qWarning().noquote() << "MEDIA_SMOKE open failed:" << media->error();
+            return 4;
+        }
+        QObject *root = engine.rootObjects().first();
+        root->setProperty("mediaVideoSurface", true);
+        root->setProperty("mediaFullscreen", true);
+        const quint64 session = media->sessionSerial();
+        struct SmokeState { bool started = false, paused = false, resumed = false, seeked = false, controls = false, replayed = false, done = false; qint64 pausedAt = 0; int framesAtPause = 0; };
+        auto state = std::make_shared<SmokeState>();
+        auto finish = [&app, media, root, state, session]() {
+            if (state->done) return;
+            state->done = true;
+            const bool tracks = media->hasVideo() && media->videoTrackCount() > 0 && media->activeVideoTrack() >= 0;
+            const bool decoded = media->videoFrames() > 0 && media->frameWidth() > 0 && media->frameHeight() > 0;
+            const bool pass = state->started && state->paused && state->resumed && state->seeked && state->controls &&
+                state->replayed && tracks && decoded && media->localVideoSinkAttached() &&
+                media->sessionSerial() == session && media->kind() == QStringLiteral("video") &&
+                media->error().isEmpty() && media->errorCode() == 0 && media->mediaStatus() != QStringLiteral("Invalid media");
+            qInfo().noquote() << "MEDIA_SMOKE backend requested" << qEnvironmentVariable("QT_MEDIA_BACKEND", "Qt default (backend not exposed)")
+                << "platform" << QGuiApplication::platformName() << "session" << session
+                << "state" << media->state() << "status" << media->mediaStatus()
+                << "hasVideo" << media->hasVideo() << "videoTracks" << media->videoTrackCount()
+                << "activeVideoTrack" << media->activeVideoTrack() << "audioTracks" << media->audioTrackCount()
+                << "validLocalFrames" << media->videoFrames() << "frameSize" << media->frameWidth() << "x" << media->frameHeight()
+                << "sinkAttached" << media->localVideoSinkAttached() << "positionMs" << media->position()
+                << "durationMs" << media->duration() << "volume" << media->volume() << "muted" << media->muted()
+                << "errorCode" << media->errorCode() << "error" << media->error()
+                << "checks started paused resumed seeked controls replayed tracks decoded"
+                << state->started << state->paused << state->resumed << state->seeked << state->controls << state->replayed << tracks << decoded;
+            root->setProperty("mediaFullscreen", false);
+            media->stop();
+            QCoreApplication::processEvents();
+            auto *wallpaper = root->findChild<QObject *>("wallpaperSurface");
+            const bool clean = media->source().isEmpty() && !root->property("mediaFullscreen").toBool() &&
+                wallpaper && !wallpaper->property("suspended").toBool();
+            qInfo() << "MEDIA_SMOKE cleanup" << clean << "exit" << (pass && clean ? 0 : 5);
+            app.exit(pass && clean ? 0 : 5);
+        };
+        QTimer::singleShot(8500, &app, finish);
+        QTimer::singleShot(1400, &app, [media, state, session, &app, finish]() {
+            if (state->done) return;
+            state->started = media->sessionSerial() == session && media->playing() && media->position() > 0 && media->videoFrames() > 0;
+            state->pausedAt = media->position(); state->framesAtPause = media->videoFrames(); media->pause();
+            QTimer::singleShot(650, &app, [media, state, &app, finish]() {
+                if (state->done) return;
+                state->paused = !media->playing() && qAbs(media->position() - state->pausedAt) < 500;
+                media->play();
+                media->setVolume(37); media->setMuted(true);
+                const bool muted = media->volume() == 37 && media->muted();
+                media->setMuted(false); media->setVolume(95);
+                state->controls = muted && !media->muted() && media->volume() == 95;
+                const qint64 target = media->duration() / 2;
+                if (media->seekable() && target > 0) media->seek(target);
+                QTimer::singleShot(1000, &app, [media, state, target, &app, finish]() {
+                    if (state->done) return;
+                    state->resumed = media->playing() && media->videoFrames() > state->framesAtPause;
+                    state->seeked = media->seekable() && target > 0 && media->position() >= target - 1000;
+                    if (media->seekable() && media->duration() > 500) media->seek(media->duration() - 250);
+                    QTimer::singleShot(1100, &app, [media, state, &app, finish]() {
+                        if (state->done) return;
+                        const bool ended = media->mediaStatus() == QStringLiteral("Finished");
+                        media->play();
+                        QTimer::singleShot(700, &app, [media, state, ended, finish]() {
+                            if (state->done) return;
+                            state->replayed = ended && media->playing() && media->position() < media->duration() / 2;
+                            finish();
+                        });
+                    });
+                });
+            });
+        });
+    }
     const bool wallpaperAssetPresent = QFile::exists(QStringLiteral(":/assets/wallpaper/cottage-silent.mp4"));
     if (app.arguments().contains(QStringLiteral("--dev")) || app.arguments().contains(QStringLiteral("--wallpaper-regression"))) {
         auto report = [&preferences, &engine, wallpaperAssetPresent]() {
@@ -425,6 +502,24 @@ int main(int argc, char *argv[]) {
                 for (int i=0; i<20; ++i) action("up");
                 passed &= navigation.index() == 0;
             }
+            navigation.go(QStringLiteral("media"));
+            root->setProperty("mediaVideoSurface", true);
+            root->setProperty("mediaFullscreen", true);
+            QCoreApplication::processEvents();
+            passed &= wallpaper && wallpaper->property("suspended").toBool();
+            passed &= root->findChild<QObject *>("localVideoOutput") != nullptr;
+            action("control");
+            passed &= overlay.open();
+            action("back");
+            passed &= !overlay.open() && root->property("mediaFullscreen").toBool();
+            action("right");
+            passed &= root->property("mediaControlIndex").toInt() == 1;
+            action("back");
+            QCoreApplication::processEvents();
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+            passed &= !root->property("mediaFullscreen").toBool() && !wallpaper->property("suspended").toBool()
+                && root->findChild<QObject *>("localVideoOutput") == nullptr;
+            navigation.back();
             navigation.go(QStringLiteral("files"));
             QCoreApplication::processEvents();
             passed &= globalHeader && globalHeader->property("tabIndex").toInt() == 3;

@@ -22,6 +22,10 @@ Window {
     property string lastLaunchedId: ""
     property int filePage: 0
     property bool mediaFullscreen: false
+    property bool mediaVideoSurface: false
+    onMediaFullscreenChanged: if (!mediaFullscreen) mediaVideoSurface = false
+    property int mediaControlIndex: 0
+    property real mediaScrubFraction: -1
     property string pendingPower: ""
     property int dialogChoice: 0
     property bool dialogOpen: pendingPower !== "" || sharing.state === "Awaiting authorization · demo"
@@ -38,7 +42,7 @@ Window {
         return 4
     }
     onPageChanged: {
-        if (page !== "media" && mediaFullscreen) mediaFullscreen = false
+        if (page !== "media" && mediaFullscreen) { mediaFullscreen = false; mediaVideoSurface = false }
         if (page !== "media" && mediaService.kind !== "") mediaService.stop()
         clockFocused = false
         tabIndex = tabFor(page)
@@ -50,8 +54,8 @@ Window {
         {title:"Wi-Fi", value:root.dev ? (backend.wifiEnabled ? "On · demo" : "Off · demo") : networkService.wifiState, action:root.dev ? "wifi" : ""},
         {title:"Ethernet", value:networkService.statusText},
         {title:"Bluetooth", value:controls.bluetoothStatus},
-        {title:"Volume", value:backend.audioControlAvailable ? backend.volume + (root.dev ? " · demo" : "") : "System audio unavailable", action:backend.audioControlAvailable ? "volume" : ""},
-        {title:"Mute", value:backend.muteControlAvailable ? (backend.muted ? "Muted" : "On") + (root.dev ? " · demo" : "") : "Unavailable", action:backend.muteControlAvailable ? "mute" : ""},
+        {title:root.page === "media" && mediaService.kind ? "Media volume" : "System volume", value:root.page === "media" && mediaService.kind ? mediaService.volume + "%" : (backend.audioControlAvailable ? backend.volume + (root.dev ? " · demo" : "") : "System audio unavailable"), action:root.page === "media" && mediaService.kind || backend.audioControlAvailable ? "volume" : ""},
+        {title:root.page === "media" && mediaService.kind ? "Media mute" : "System mute", value:root.page === "media" && mediaService.kind ? (mediaService.muted ? "Muted" : "On") : (backend.muteControlAvailable ? (backend.muted ? "Muted" : "On") + (root.dev ? " · demo" : "") : "Unavailable"), action:root.page === "media" && mediaService.kind || backend.muteControlAvailable ? "mute" : ""},
         {title:"Screen Sharing", value:sharing.state, route:"sharing"},
         {title:"Connected devices", value:controls.connectedDevices.indexOf("None") === 0 ? "None" : controls.connectedDevices},
         {title:"Display", value:"Demo", route:"picture"},
@@ -148,8 +152,8 @@ Window {
         case "media": return [
             {title:"Browse local files", route:"files"},
             {title:"Selected media", value:mediaService.source.toString() || "None"},
-            {title:"Playback", value:mediaService.error || mediaService.state, action:mediaService.kind === "audio" || mediaService.kind === "video" ? "mediaToggle" : ""},
-            {title:"Position", value:Math.floor(mediaService.position / 1000) + " / " + Math.floor(mediaService.duration / 1000) + " s", action:mediaService.kind === "audio" || mediaService.kind === "video" ? "mediaSeek" : ""},
+            {title:mediaService.playing ? "Pause" : "Play / resume", value:mediaService.error || mediaService.state, action:mediaService.kind === "audio" || mediaService.kind === "video" ? "mediaToggle" : ""},
+            {title:"Position", value:mediaService.seekable ? Math.floor(mediaService.position / 1000) + " / " + Math.floor(mediaService.duration / 1000) + " s" : "Seek unavailable", action:mediaService.seekable ? "mediaSeek" : ""},
             {title:"View fullscreen", value:mediaService.kind === "video" || mediaService.kind === "image" ? "OK to open" : "Unavailable", action:mediaService.kind === "video" || mediaService.kind === "image" ? "mediaFullscreen" : ""},
             {title:"Stop", value:mediaService.kind ? "OK to stop" : "No media", action:"mediaStop"}]
         default: return []
@@ -191,8 +195,8 @@ Window {
         case "longitude": weather.setLocation(weather.latitude, weather.longitude + 0.1); break
         case "wifi": backend.toggleWifi(); break
         case "internetCheck": networkService.checkInternetConnectivity(); break
-        case "volume": backend.volumeStep(5); break
-        case "mute": backend.toggleMute(); break
+        case "volume": adjustCurrentVolume(5); break
+        case "mute": toggleCurrentMute(); break
         case "picture": backend.cyclePicture(); break
         case "animated": preferences.animatedWallpaper = !preferences.animatedWallpaper; break
         case "motion": preferences.reducedMotion = !preferences.reducedMotion; break
@@ -213,7 +217,7 @@ Window {
         case "fileUp": if (fileBrowser.goUp()) { filePage = 0; fileBrowser.loadNextBatch(); navigation.setIndex(0, rows.length) } break
         case "fileOpen":
             if (row.directory) { if (fileBrowser.openDirectory(row.path)) { filePage = 0; fileBrowser.loadNextBatch(); navigation.setIndex(0, rows.length) } }
-            else if (mediaService.openFile(row.path)) { navigation.go("media"); mediaFullscreen = mediaService.kind === "image" || mediaService.kind === "video" }
+            else if (mediaService.openFile(row.path)) { mediaControlIndex = 0; mediaVideoSurface = mediaService.kind === "video"; navigation.go("media"); mediaFullscreen = mediaService.kind === "image" || mediaVideoSurface }
             else backend.playbackUnavailable()
             break
         case "fileNext":
@@ -222,6 +226,14 @@ Window {
             break
         case "filePrev": filePage = Math.max(0, filePage - 1); navigation.setIndex(0, rows.length); break
         }
+    }
+    function adjustCurrentVolume(delta) {
+        if (page === "media" && (mediaService.kind === "audio" || mediaService.kind === "video")) mediaService.adjustVolume(delta)
+        else backend.volumeStep(delta)
+    }
+    function toggleCurrentMute() {
+        if (page === "media" && (mediaService.kind === "audio" || mediaService.kind === "video")) mediaService.toggleMute()
+        else backend.toggleMute()
     }
     function activateApp(index) {
         if (index < 0 || index >= applications.applications.length) return
@@ -320,14 +332,47 @@ Window {
     }
     function handleAction(action) {
         if (mediaFullscreen) {
+            if (overlay.open) {
+                if (action === "back" || action === "control") overlay.hide()
+                else if (action === "select") useRow(controlRows[overlay.index])
+                else if (action === "left" || action === "right") {
+                    if (overlay.index === 3) mediaService.adjustVolume(action === "right" ? 5 : -5)
+                    else overlay.move(action === "right" ? 1 : -1, controlRows.length)
+                } else if (action === "up" || action === "down") overlay.move(action === "down" ? 1 : -1, controlRows.length)
+                else if (action === "home") { overlay.hide(); mediaFullscreen = false; mediaService.stop(); navigation.home() }
+                else if (action === "volumeUp") mediaService.adjustVolume(5)
+                else if (action === "volumeDown") mediaService.adjustVolume(-5)
+                else if (action === "mute") mediaService.toggleMute()
+                return
+            }
+            if (action === "control") { overlay.show(); return }
+            if (mediaService.kind === "image" && (action === "select" || action === "back" || action === "stop")) {
+                mediaFullscreen = false; mediaService.stop(); return
+            }
             if (action === "back") { mediaFullscreen = false; mediaService.stop() }
             else if (action === "home") { mediaFullscreen = false; mediaService.stop(); navigation.home() }
-            else if (action === "select" || action === "playPause") mediaService.togglePlayback()
+            else if (action === "playPause") mediaService.togglePlayback()
+            else if (action === "select") {
+                if (mediaControlIndex === 0) mediaService.togglePlayback()
+                else if (mediaControlIndex === 1 && mediaService.seekable) mediaService.seek(mediaService.position - 10000)
+                else if (mediaControlIndex === 2 && mediaService.seekable) mediaService.seek(mediaService.position + 10000)
+                else if (mediaControlIndex === 3) mediaService.toggleMute()
+                else if (mediaControlIndex === 4) mediaService.adjustVolume(5)
+                else if (mediaControlIndex === 5) { mediaFullscreen = false; mediaService.stop() }
+                else if (mediaControlIndex === 6) { mediaFullscreen = false; mediaService.stop() }
+                else if (mediaControlIndex === 7) mediaService.seek(mediaService.position + 10000)
+            }
             else if (action === "stop") { mediaFullscreen = false; mediaService.stop() }
-            else if (action === "left" || action === "right") mediaService.seek(mediaService.position + (action === "right" ? 10000 : -10000))
-            else if (action === "volumeUp") backend.volumeStep(5)
-            else if (action === "volumeDown") backend.volumeStep(-5)
-            else if (action === "mute") backend.toggleMute()
+            else if (action === "left" || action === "right") {
+                if (mediaControlIndex === 7 && mediaService.seekable) mediaService.seek(mediaService.position + (action === "right" ? 10000 : -10000))
+                else if (mediaControlIndex === 4) mediaService.adjustVolume(action === "right" ? 5 : -5)
+                else mediaControlIndex = Math.max(0, Math.min(6, mediaControlIndex + (action === "right" ? 1 : -1)))
+            }
+            else if (action === "up") mediaControlIndex = 7
+            else if (action === "down") mediaControlIndex = 0
+            else if (action === "volumeUp") mediaService.adjustVolume(5)
+            else if (action === "volumeDown") mediaService.adjustVolume(-5)
+            else if (action === "mute") mediaService.toggleMute()
             return
         }
         if (action === "fullscreen") { if (root.visibility === Window.FullScreen) root.showNormal(); else root.showFullScreen(); return }
@@ -340,23 +385,23 @@ Window {
             return
         }
         if (action === "control") { overlay.toggle(); return }
-        if (action === "inputs") { clockFocused = false; overlay.hide(); navigation.go("inputs"); return }
-        if (action === "home") { clockFocused = false; homeZone = "dock"; overlay.hide(); launchVeil.cancel(); lastLaunchedId = ""; organizing = false; navigation.home(); return }
-        if (action === "mute") { backend.toggleMute(); return }
-        if (action === "volumeUp") { backend.volumeStep(5); return }
-        if (action === "volumeDown") { backend.volumeStep(-5); return }
-        if (action === "stop" && page === "media") { mediaService.stop(); return }
-        if (action === "channelUp" || action === "channelDown" || action === "stop") { backend.playbackUnavailable(); return }
-        if (action === "powerRequest") { if (root.dev) { pendingPower = "Power off"; dialogChoice = 0 } else backend.powerAction("Power off"); return }
-        if (overlay.open) {
+        if (overlay.open && action !== "home" && action !== "volumeUp" && action !== "volumeDown" && action !== "mute") {
             if (action === "back") overlay.hide()
             else if (action === "select") useRow(controlRows[overlay.index])
             else if (action === "left" || action === "right") {
-                if (overlay.index === 3) backend.volumeStep(action === "right" ? 5 : -5)
+                if (overlay.index === 3) adjustCurrentVolume(action === "right" ? 5 : -5)
                 else overlay.move(action === "right" ? 1 : -1, controlRows.length)
             } else if (action === "up" || action === "down") overlay.move(action === "down" ? 1 : -1, controlRows.length)
             return
         }
+        if (action === "inputs") { clockFocused = false; overlay.hide(); navigation.go("inputs"); return }
+        if (action === "home") { clockFocused = false; homeZone = "dock"; overlay.hide(); launchVeil.cancel(); lastLaunchedId = ""; organizing = false; navigation.home(); return }
+        if (action === "mute") { toggleCurrentMute(); return }
+        if (action === "volumeUp") { adjustCurrentVolume(5); return }
+        if (action === "volumeDown") { adjustCurrentVolume(-5); return }
+        if (action === "stop" && page === "media") { mediaService.stop(); return }
+        if (action === "channelUp" || action === "channelDown" || action === "stop") { backend.playbackUnavailable(); return }
+        if (action === "powerRequest") { if (root.dev) { pendingPower = "Power off"; dialogChoice = 0 } else backend.powerAction("Power off"); return }
         if (page === "home") {
             handleHomeAction(action)
             clockFocused = homeZone === "status"
@@ -479,8 +524,51 @@ Window {
     Rectangle {
         anchors.fill: parent; visible: mediaFullscreen; color: "#080D15"
         Image { anchors.fill: parent; visible: mediaService.kind === "image"; source: visible ? mediaService.source : ""; fillMode: Image.PreserveAspectFit; asynchronous: true }
-        Loader { anchors.fill: parent; active: mediaFullscreen && mediaService.kind === "video"; source: "components/LocalVideoPreview.qml" }
-        Text { anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 26 * u; text: mediaService.error || "Back · Close   OK · Pause/Play"; color: Design.ThemeTokens.text; font.pixelSize: 17 * u }
+        Loader { anchors.fill: parent; active: mediaFullscreen && mediaVideoSurface; source: "components/LocalVideoPreview.qml" }
+        GlassSurface {
+            anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+            anchors.margins: 34 * u; height: (mediaService.kind === "image" ? 64 : 130) * u
+            materialUnit: u; quality: preferences.graphicsQuality; reducedMotion: preferences.reducedMotion; strong: true
+            Text { visible: mediaService.kind === "image"; anchors.centerIn: parent; text: "Back or OK · Close image"; color: Design.ThemeTokens.text; font.pixelSize: 17 * u }
+            Item {
+                anchors.fill: parent; visible: mediaService.kind === "video"
+                Rectangle {
+                    id: mediaTimeline
+                    x: 22 * u; y: 18 * u; width: parent.width - 44 * u; height: 9 * u; radius: height / 2
+                    color: "#607080"; border.width: mediaControlIndex === 7 ? 2 * u : 0; border.color: Design.ThemeTokens.focus
+                    Rectangle {
+                        height: parent.height; radius: height / 2; color: Design.ThemeTokens.focus
+                        width: parent.width * (mediaScrubFraction >= 0 ? mediaScrubFraction : mediaService.duration > 0 ? mediaService.position / mediaService.duration : 0)
+                    }
+                    MouseArea {
+                        anchors.fill: parent; enabled: mediaService.seekable
+                        onPressed: function(mouse) { mediaScrubFraction = Math.max(0, Math.min(1, mouse.x / width)); mediaControlIndex = 7 }
+                        onPositionChanged: function(mouse) { if (pressed) mediaScrubFraction = Math.max(0, Math.min(1, mouse.x / width)) }
+                        onReleased: { mediaService.seek(Math.round(mediaScrubFraction * mediaService.duration)); mediaScrubFraction = -1 }
+                        onCanceled: mediaScrubFraction = -1
+                    }
+                }
+                Text {
+                    x: 22 * u; y: 34 * u; width: parent.width - 44 * u
+                    text: (mediaService.error || mediaService.state) + "  ·  " + Math.floor(mediaService.position / 1000) + " / " + Math.floor(mediaService.duration / 1000) + " s"
+                    color: Design.ThemeTokens.text; font.pixelSize: 15 * u; elide: Text.ElideRight
+                }
+                Row {
+                    x: 22 * u; y: 66 * u; width: parent.width - 44 * u; spacing: 8 * u
+                    Repeater {
+                        model: [mediaService.playing ? "Pause" : mediaService.mediaStatus === "Finished" ? "Replay" : "Play", "−10 s", "+10 s", mediaService.muted ? "Unmute" : "Mute", "Volume " + mediaService.volume + "%", "Stop", "Exit"]
+                        delegate: Rectangle {
+                            width: (parent.width - 48 * u) / 7; height: 42 * u; radius: 9 * u
+                            color: mediaControlIndex === index ? Design.ThemeTokens.rowFocused : Design.ThemeTokens.panel
+                            border.color: mediaControlIndex === index ? Design.ThemeTokens.focus : Design.ThemeTokens.edge
+                            border.width: mediaControlIndex === index ? 2 * u : 1 * u
+                            Text { anchors.centerIn: parent; text: modelData; color: Design.ThemeTokens.text; opacity: (index === 1 || index === 2) && !mediaService.seekable ? 0.45 : 1; font.pixelSize: 15 * u }
+                            MouseArea { anchors.fill: parent; onClicked: { mediaControlIndex = index; root.handleAction("select") } }
+                        }
+                    }
+                }
+            }
+        }
     }
     ControlCentreOverlay {
         open: overlay.open; focusedIndex: overlay.index; values: root.controlRows; unit: root.u

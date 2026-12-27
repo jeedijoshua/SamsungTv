@@ -102,9 +102,29 @@ void CoreTests::localMediaRejectsEscapeAndUnsupportedFiles() {
     QVERIFY(media.error().contains(QStringLiteral("Unsupported")));
     const QString imagePath = home.filePath(QStringLiteral("photo.png"));
     QVERIFY(image.save(imagePath));
+    const quint64 initialSession = media.sessionSerial();
     QVERIFY(media.openFile(imagePath));
+    QVERIFY(media.sessionSerial() > initialSession);
     QCOMPARE(media.kind(), QStringLiteral("image"));
     QCOMPARE(media.state(), QStringLiteral("Viewing image"));
+    media.setVolume(37);
+    QCOMPARE(media.volume(), 37);
+    media.adjustVolume(200);
+    QCOMPARE(media.volume(), 100);
+    media.adjustVolume(-200);
+    QCOMPARE(media.volume(), 0);
+    media.toggleMute();
+    QVERIFY(media.muted());
+    media.toggleMute();
+    QVERIFY(!media.muted());
+    for (int i = 0; i < 20; ++i) {
+        const quint64 previousSession = media.sessionSerial();
+        QVERIFY(media.openFile(imagePath));
+        QVERIFY(media.sessionSerial() > previousSession);
+        media.stop();
+        QVERIFY(media.sessionSerial() > previousSession + 1);
+        QCOMPARE(media.videoFrames(), 0);
+    }
     media.stop();
     QVERIFY(media.source().isEmpty());
 }
