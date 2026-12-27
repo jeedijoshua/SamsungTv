@@ -23,6 +23,7 @@ Item {
         if (t.indexOf("live tv") >= 0 || t === "tv") return "livetv"
         if (t.indexOf("media") >= 0) return "media"
         if (t.indexOf("file") >= 0) return "files"
+        if (t.indexOf("mounted") >= 0) return "storage"
         if (t.indexOf("storage") >= 0 || t.indexOf("capacity") >= 0) return "storage"
         if (t.indexOf("picture") >= 0 || t.indexOf("display") >= 0 || t.indexOf("performance") >= 0) return "display"
         if (t.indexOf("wallpaper") >= 0) return "wallpaper"

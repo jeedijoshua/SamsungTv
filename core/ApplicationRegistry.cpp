@@ -12,7 +12,7 @@ ApplicationRegistry::ApplicationRegistry() : m_apps({
     {"livetv", "Live TV", "TV", "#6a5d8c", "", AppRuntime::Native, AppAvailability::Unsupported, "Tuner and driver", "Tuner device", "Unsupported"},
     {"inputs", "HDMI Inputs", "HD", "#6b668f", "inputs", AppRuntime::System, AppAvailability::Available, "Desktop mock only", "Input switching when implemented", "Demo UI"},
     {"media", "Media Player", "▶", "#697d6b", "media", AppRuntime::System, AppAvailability::Available, "Desktop mock only", "Media files when implemented", "Demo UI"},
-    {"files", "File Manager", "▤", "#8a7658", "", AppRuntime::Native, AppAvailability::Unsupported, "Sandboxed file runtime", "Approved media roots", "Unsupported"},
+    {"files", "File Manager", "▤", "#8a7658", "files", AppRuntime::System, AppAvailability::Available, "Read-only local browser", "Files within the local user home", "Available"},
     {"settings", "Settings", "⚙", "#606b76", "settings", AppRuntime::System, AppAvailability::Available, "Built in", "Service preferences", "Available"}
 }) {}
 

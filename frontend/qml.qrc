@@ -2,6 +2,7 @@
 <file alias="assets/wallpaper/cottage.jpg">../assets/wallpaper/cottage.jpg</file>
 <file>Main.qml</file>
 <file>components/VideoWallpaper.qml</file>
+<file>components/LocalVideoPreview.qml</file>
 <file>components/AtmosphereLayer.qml</file>
 <file>components/GlassSurface.qml</file>
 <file alias="assets/wallpaper/cottage-silent.mp4">../assets/wallpaper/cottage-silent.mp4</file>

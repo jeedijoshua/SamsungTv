@@ -12,6 +12,7 @@ Item {
     property string timeText: ""
     property string dateText: ""
     property bool wifiEnabled: false
+    property string networkLabel: "Offline"
     property bool rain: false
     signal tabSelected(int index)
     signal statusSelected()
@@ -58,7 +59,7 @@ Item {
         SystemIcon { x: 13 * header.unit; y: 13 * header.unit; width: 20 * header.unit; height: 20 * header.unit; symbol: header.rain ? "weather" : "wifi"; opacity: header.rain || header.wifiEnabled ? 0.95 : 0.45 }
         Text { x: 42 * header.unit; y: 3 * header.unit; width: 220 * header.unit; text: header.timeText; color: Design.ThemeTokens.text; font.pixelSize: 17 * header.unit; font.weight: Font.Medium; horizontalAlignment: Text.AlignRight; font.features: ({"tnum": 1}) }
         Text { x: 42 * header.unit; y: 30 * header.unit; width: 220 * header.unit; text: header.dateText; color: Design.ThemeTokens.muted; font.pixelSize: 10 * header.unit; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft }
-        Text { x: 13 * header.unit; y: 39 * header.unit; text: header.rain ? "Rain" : (header.wifiEnabled ? "Wi-Fi · demo" : "Network · demo"); color: Design.ThemeTokens.soft; font.pixelSize: 9 * header.unit }
+        Text { x: 13 * header.unit; y: 39 * header.unit; text: header.rain ? "Rain" : header.networkLabel; color: Design.ThemeTokens.soft; font.pixelSize: 9 * header.unit; width: 116 * header.unit; elide: Text.ElideRight }
         MouseArea { anchors.fill: parent; onClicked: header.statusSelected() }
     }
 }

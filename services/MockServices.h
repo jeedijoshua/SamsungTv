@@ -13,11 +13,15 @@ public:
     bool muted() const override { return m_muted; }
     void setVolume(int value) override;
     void setMuted(bool value) override { m_muted = value; }
+    bool canControlVolume() const override { return true; }
+    bool canControlMute() const override { return true; }
+    QString outputName() const override { return QStringLiteral("Demo output · no hardware control"); }
     QString pictureMode() const override { return m_pictureMode; }
     void setPictureMode(const QString &mode) override;
     QString status() const override { return m_wifi ? "Demo Wi-Fi enabled · disconnected" : "Demo Wi-Fi off"; }
     bool wifiEnabled() const override { return m_wifi; }
     void setWifiEnabled(bool enabled) override { m_wifi = enabled; }
+    bool canControlWifi() const override { return true; }
     QStringList inputs() const override;
     QString selected() const override { return m_input; }
     void select(const QString &input) override;

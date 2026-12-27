@@ -23,7 +23,7 @@
 #include "core/OverlayController.h"
 #include "platform/Backend.h"
 #include "platform/RemoteInput.h"
-#include "services/MockServices.h"
+#include "services/ServiceRegistry.h"
 #include "services/ScreenSharingService.h"
 #include "services/SystemControls.h"
 #include "services/PhonePairingService.h"
@@ -36,18 +36,36 @@ int main(int argc, char *argv[]) {
     if (fontId >= 0) app.setFont(QFontDatabase::applicationFontFamilies(fontId).first());
     app.setApplicationName("KantOS");
     app.setOrganizationName("KantOS");
+    app.setApplicationVersion(QStringLiteral("0.1.0"));
     QTemporaryDir validationSettings;
     bool automated = false;
     for (const auto &arg : app.arguments())
         automated |= arg.startsWith("--capture") || arg.contains("smoke") || arg == "--measure" || arg == "--stability" || arg == "--wallpaper-regression";
 
-    auto mock = std::make_shared<MockServices>();
-    Backend backend(mock, mock, mock, mock, mock, mock, mock, mock, mock, mock);
+    const bool developmentMode = app.arguments().contains(QStringLiteral("--dev")) ||
+        (automated && !app.arguments().contains(QStringLiteral("--production-adapters")));
+    ServiceRegistry services(developmentMode);
+    Backend &backend = *services.backend();
+    QObject::connect(&app, &QGuiApplication::applicationStateChanged, &app,
+                     [&services](Qt::ApplicationState state) {
+                         if (state == Qt::ApplicationActive) { services.network()->refresh(); services.storage()->refresh(); services.audio()->refresh(); }
+                     });
     EnvironmentalStateManager environment(nullptr, automated ? validationSettings.filePath("environment.ini") : QString());
     WeatherService weather(nullptr, automated ? validationSettings.filePath("weather.ini") : QString());
     QObject::connect(&weather, &WeatherService::changed, &environment, [&] { environment.setWeatherRain(weather.raining()); });
     environment.setWeatherRain(weather.raining());
     Navigation navigation;
+    QString lastServiceScreen;
+    QObject::connect(&navigation, &Navigation::changed, &app, [&]() {
+        const QString screen = navigation.screen();
+        if (screen == lastServiceScreen) return;
+        lastServiceScreen = screen;
+        if (screen == QStringLiteral("system") || screen == QStringLiteral("systemMore")) services.system()->refresh();
+        else if (screen == QStringLiteral("network")) services.network()->refresh();
+        else if (screen == QStringLiteral("storage")) services.storage()->refresh();
+        else if (screen == QStringLiteral("files")) services.files()->loadNextBatch();
+        else if (screen == QStringLiteral("sound")) services.audio()->refresh();
+    });
     ApplicationManager applications(nullptr, automated ? validationSettings.filePath("applications.ini") : QString());
     ScreenSharingService sharing;
     SystemControls controls;
@@ -84,6 +102,12 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("environment", &environment);
     engine.rootContext()->setContextProperty("weather", &weather);
     engine.rootContext()->setContextProperty("backend", &backend);
+    engine.rootContext()->setContextProperty("systemService", services.system());
+    engine.rootContext()->setContextProperty("networkService", services.network());
+    engine.rootContext()->setContextProperty("storageService", services.storage());
+    engine.rootContext()->setContextProperty("fileBrowser", services.files());
+    engine.rootContext()->setContextProperty("mediaService", services.media());
+    engine.rootContext()->setContextProperty("capabilityService", services.capabilities());
     engine.rootContext()->setContextProperty("navigation", &navigation);
     engine.rootContext()->setContextProperty("remote", &remote);
     engine.rootContext()->setContextProperty("applications", &applications);
@@ -388,7 +412,7 @@ int main(int argc, char *argv[]) {
             environment.setSelection(5);
             passed &= qAbs(wallpaper->property("edgeShadeOpacity").toDouble() - 0.48) < 0.001;
             passed &= wallpaper == root->findChild<QObject *>("wallpaperSurface");
-            const QList<QPair<QString, int>> routes = {{"settings",8}, {"network",3}, {"picture",7}, {"environmentSchedule",5}, {"weather",6}, {"sound",3}, {"storage",2}, {"system",4}, {"dateTime",3}, {"security",4}, {"remoteDevices",6}, {"power",3}, {"sharing",7}, {"media",3}, {"inputs",4}};
+            const QList<QPair<QString, int>> routes = {{"settings",8}, {"network",6}, {"picture",7}, {"environmentSchedule",5}, {"weather",6}, {"sound",3}, {"storage",5}, {"system",8}, {"systemMore",8}, {"dateTime",3}, {"security",4}, {"remoteDevices",6}, {"power",3}, {"sharing",7}, {"media",6}, {"inputs",4}};
             QElapsedTimer dispatch; dispatch.start();
             for (const auto &route : routes) {
                 navigation.go(route.first);
@@ -401,6 +425,14 @@ int main(int argc, char *argv[]) {
                 for (int i=0; i<20; ++i) action("up");
                 passed &= navigation.index() == 0;
             }
+            navigation.go(QStringLiteral("files"));
+            QCoreApplication::processEvents();
+            passed &= globalHeader && globalHeader->property("tabIndex").toInt() == 3;
+            passed &= !root->property("rows").toList().isEmpty();
+            action("down");
+            passed &= navigation.index() == 1;
+            action("back");
+            passed &= navigation.screen() == QStringLiteral("inputs");
             navigation.go(QStringLiteral("settings"));
             navigation.setIndex(0, 8);
             action("up");

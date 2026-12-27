@@ -20,6 +20,8 @@ Window {
     property int tabIndex: 0
     property bool organizing: false
     property string lastLaunchedId: ""
+    property int filePage: 0
+    property bool mediaFullscreen: false
     property string pendingPower: ""
     property int dialogChoice: 0
     property bool dialogOpen: pendingPower !== "" || sharing.state === "Awaiting authorization · demo"
@@ -32,10 +34,12 @@ Window {
         if (screen === "home" || screen === "applications" || screen === "controlCentre" || screen === "quickSettings") return 0
         if (screen === "streaming") return 1
         if (screen === "inputs" || screen === "sharing") return 2
-        if (screen === "media") return 3
+        if (screen === "media" || screen === "files") return 3
         return 4
     }
     onPageChanged: {
+        if (page !== "media" && mediaFullscreen) mediaFullscreen = false
+        if (page !== "media" && mediaService.kind !== "") mediaService.stop()
         clockFocused = false
         tabIndex = tabFor(page)
         if (page !== "home") headerZone = "content"
@@ -43,18 +47,18 @@ Window {
         if (page === "controlCentre" || page === "quickSettings") overlay.show()
     }
     property var controlRows: [
-        {title:"Wi-Fi", value:backend.wifiEnabled ? "On · demo" : "Off · demo", action:"wifi"},
-        {title:"Ethernet", value:controls.ethernetStatus},
+        {title:"Wi-Fi", value:root.dev ? (backend.wifiEnabled ? "On · demo" : "Off · demo") : networkService.wifiState, action:root.dev ? "wifi" : ""},
+        {title:"Ethernet", value:networkService.statusText},
         {title:"Bluetooth", value:controls.bluetoothStatus},
-        {title:"Volume", value:backend.volume + " · demo", action:"volume"},
-        {title:"Mute", value:backend.muted ? "Muted · demo" : "On · demo", action:"mute"},
+        {title:"Volume", value:backend.audioControlAvailable ? backend.volume + (root.dev ? " · demo" : "") : "System audio unavailable", action:backend.audioControlAvailable ? "volume" : ""},
+        {title:"Mute", value:backend.muteControlAvailable ? (backend.muted ? "Muted" : "On") + (root.dev ? " · demo" : "") : "Unavailable", action:backend.muteControlAvailable ? "mute" : ""},
         {title:"Screen Sharing", value:sharing.state, route:"sharing"},
         {title:"Connected devices", value:controls.connectedDevices.indexOf("None") === 0 ? "None" : controls.connectedDevices},
         {title:"Display", value:"Demo", route:"picture"},
-        {title:"HDMI inputs", value:backend.input + " · demo", route:"inputs"},
+        {title:"HDMI inputs", value:root.dev ? backend.input + " · demo" : "Hardware unverified", route:"inputs"},
         {title:"Sleep timer", value:controls.sleepTimerStatus.indexOf("Unavailable") === 0 ? "Unavailable" : controls.sleepTimerStatus},
-        {title:"Restart", value:"Simulated", action:"restart"},
-        {title:"Shut down", value:"Simulated", action:"shutdown"}
+        {title:"Restart", value:root.dev ? "Simulated" : "Unavailable", action:"restart"},
+        {title:"Shut down", value:root.dev ? "Simulated" : "Unavailable", action:"shutdown"}
     ]
     function rowsFor(screen) {
         switch (screen) {
@@ -85,21 +89,48 @@ Window {
             {title:"Provider", value:"Open-Meteo · CC BY 4.0"},
             {title:"Privacy", value:"Enabled: coordinates sent over HTTPS"}]
         case "network": return [
-            {title:"Wi-Fi", value:backend.wifiEnabled ? "On · demo" : "Off · demo", action:"wifi"},
-            {title:"Ethernet", value:controls.ethernetStatus}, {title:"Network scan", value:"Unsupported"}]
+            {title:"Local connection", value:networkService.statusText},
+            {title:"IPv4", value:networkService.ipv4Addresses.length ? networkService.ipv4Addresses[0] : "None"},
+            {title:"IPv6", value:networkService.ipv6Addresses.length ? networkService.ipv6Addresses[0] : "None"},
+            {title:"Wi-Fi", value:networkService.wifiState},
+            {title:"Wi-Fi control", value:backend.wifiControlAvailable ? (backend.wifiEnabled ? "On · demo" : "Off · demo") : "Unavailable", action:backend.wifiControlAvailable ? "wifi" : ""},
+            {title:"Internet · OK to check", value:networkService.internetStatus, action:"internetCheck"}]
         case "picture": return [
-            {title:"Picture mode", value:backend.pictureMode + " · demo", action:"picture"},
+            {title:"Picture mode", value:root.dev ? backend.pictureMode + " · demo" : "Panel control unavailable", action:root.dev ? "picture" : ""},
             {title:"Environment", value:environment.atmosphere, action:"environment"},
             {title:"Environment schedule", route:"environmentSchedule"},
             {title:"Performance profile", value:["Eco", "Balanced", "Premium"][preferences.graphicsQuality], action:"quality"},
             {title:"Animated wallpaper", value:preferences.animatedWallpaper ? "On" : "Off", action:"animated"},
-            {title:"Display target", value:"1920 × 1080"}, {title:"Hardware output", value:"Unavailable"}]
+            {title:"Window size", value:root.width + " × " + root.height}, {title:"Hardware output", value:"Unavailable"}]
         case "sound": return [
-            {title:"Volume", value:backend.volume + " · demo", action:"volume"},
-            {title:"Mute", value:backend.muted ? "On · demo" : "Off · demo", action:"mute"},
-            {title:"Audio device", value:"Unavailable"}]
-        case "storage": return [{title:"Capacity", value:"Unavailable · no storage adapter"}, {title:"Media library", route:"media"}]
-        case "system": return [{title:"Software", value:"Development build"}, {title:"Date & time", route:"dateTime"}, {title:"Platform", value:"macOS development"}, {title:"Target", value:"ARMv7 · untested"}]
+            {title:"Volume", value:backend.audioControlAvailable ? backend.volume + (root.dev ? " · demo" : "") : "System audio unavailable", action:backend.audioControlAvailable ? "volume" : ""},
+            {title:"Mute", value:backend.muteControlAvailable ? (backend.muted ? "On" : "Off") + (root.dev ? " · demo" : "") : "Unavailable", action:backend.muteControlAvailable ? "mute" : ""},
+            {title:"Audio device", value:backend.audioOutput}]
+        case "storage": return [
+            {title:"Host capacity", value:formatBytes(storageService.rootCapacity)},
+            {title:"Available", value:formatBytes(storageService.rootAvailable)},
+            {title:"Mounted volumes", value:String(storageService.volumes.length)},
+            {title:"File Manager", route:"files"},
+            {title:"Media library", route:"media"}]
+        case "files": return fileRows()
+        case "system": return [
+            {title:"Operating system", value:systemService.operatingSystem},
+            {title:"CPU model", value:systemService.cpuModel},
+            {title:"Architecture", value:systemService.cpuArchitecture},
+            {title:"CPU cores", value:String(systemService.cpuCores)},
+            {title:"Total RAM", value:formatBytes(systemService.totalRam)},
+            {title:"Available RAM", value:formatBytes(systemService.availableRam)},
+            {title:"Process memory", value:formatBytes(systemService.processMemory)},
+            {title:"More details", route:"systemMore"}]
+        case "systemMore": return [
+            {title:"Development host", value:systemService.hostKind},
+            {title:"Storage capacity", value:formatBytes(systemService.storageCapacity)},
+            {title:"Storage available", value:formatBytes(systemService.storageAvailable)},
+            {title:"System uptime", value:systemService.uptimeSeconds >= 0 ? Math.floor(systemService.uptimeSeconds / 3600) + " hours" : "Unavailable"},
+            {title:"Application version", value:systemService.applicationVersion},
+            {title:"Backend version", value:systemService.backendVersion},
+            {title:"HDMI capability", value:capabilityService.reasonFor("hdmiInput")},
+            {title:"Date & time", route:"dateTime"}]
         case "dateTime": return [
             {title:"Time format", value:["System locale", "12-hour", "24-hour"][preferences.timeFormat], action:"timeFormat"},
             {title:"Date format", value:["Weekday and month", "Locale short", "Locale long"][preferences.dateFormat], action:"dateFormat"},
@@ -109,19 +140,46 @@ Window {
             {title:"Reduced motion", value:preferences.reducedMotion ? "On" : "Off", action:"motion"},
             {title:"Screen sharing privacy", route:"sharing"},
             {title:"Application isolation", value:"Required for external apps"}]
-        case "power": return [{title:"Sleep timer", value:controls.sleepTimerStatus}, {title:"Restart", value:"Simulated", action:"restart"}, {title:"Shut down", value:"Simulated", action:"shutdown"}]
-        case "inputs": return [{title:"TV", value:backend.input === "TV" ? "Selected · demo" : "Demo", action:"input", id:"TV"},
-            {title:"HDMI 1", value:backend.input === "HDMI 1" ? "Selected · demo" : "Demo", action:"input", id:"HDMI 1"},
-            {title:"HDMI 2", value:backend.input === "HDMI 2" ? "Selected · demo" : "Demo", action:"input", id:"HDMI 2"},
-            {title:"AV", value:backend.input === "AV" ? "Selected · demo" : "Demo", action:"input", id:"AV"}]
-        case "media": return [{title:"Nature reel", value:"Demo item", action:"media"}, {title:"City lights", value:"Demo item", action:"media"}, {title:"Family album", value:"Demo item", action:"media"}]
+        case "power": return [{title:"Sleep timer", value:controls.sleepTimerStatus}, {title:"Restart", value:root.dev ? "Simulated" : "Unavailable", action:"restart"}, {title:"Shut down", value:root.dev ? "Simulated" : "Unavailable", action:"shutdown"}]
+        case "inputs": return [{title:"TV", value:root.dev ? (backend.input === "TV" ? "Selected · demo" : "Demo") : "Hardware unverified", action:"input", id:"TV"},
+            {title:"HDMI 1", value:root.dev ? (backend.input === "HDMI 1" ? "Selected · demo" : "Demo") : "Hardware unverified", action:"input", id:"HDMI 1"},
+            {title:"HDMI 2", value:root.dev ? (backend.input === "HDMI 2" ? "Selected · demo" : "Demo") : "Hardware unverified", action:"input", id:"HDMI 2"},
+            {title:"AV", value:root.dev ? (backend.input === "AV" ? "Selected · demo" : "Demo") : "Hardware unverified", action:"input", id:"AV"}]
+        case "media": return [
+            {title:"Browse local files", route:"files"},
+            {title:"Selected media", value:mediaService.source.toString() || "None"},
+            {title:"Playback", value:mediaService.error || mediaService.state, action:mediaService.kind === "audio" || mediaService.kind === "video" ? "mediaToggle" : ""},
+            {title:"Position", value:Math.floor(mediaService.position / 1000) + " / " + Math.floor(mediaService.duration / 1000) + " s", action:mediaService.kind === "audio" || mediaService.kind === "video" ? "mediaSeek" : ""},
+            {title:"View fullscreen", value:mediaService.kind === "video" || mediaService.kind === "image" ? "OK to open" : "Unavailable", action:mediaService.kind === "video" || mediaService.kind === "image" ? "mediaFullscreen" : ""},
+            {title:"Stop", value:mediaService.kind ? "OK to stop" : "No media", action:"mediaStop"}]
         default: return []
         }
     }
     function heading(screen) {
         if (screen === "weather") return "Weather"
-        const names = {settings:"Settings", network:"Network", picture:"Display & picture", environmentSchedule:"Environment schedule", remoteDevices:"Remote & Devices", sound:"Sound", storage:"Storage", system:"System information", dateTime:"Date & time", security:"Security & privacy", power:"Power", inputs:"HDMI Inputs", media:"Media Player"}
+        const names = {settings:"Settings", network:"Network", picture:"Display & picture", environmentSchedule:"Environment schedule", remoteDevices:"Remote & Devices", sound:"Sound", storage:"Storage", files:"File Manager", system:"System information", systemMore:"System details", dateTime:"Date & time", security:"Security & privacy", power:"Power", inputs:"HDMI Inputs", media:"Media Player"}
         return names[screen] || "KiranLillyMinnu♡"
+    }
+    function formatBytes(bytes) {
+        if (bytes < 0) return "Unavailable"
+        if (bytes < 1024) return bytes + " B"
+        const units = ["KiB", "MiB", "GiB", "TiB"]
+        let value = bytes
+        let index = -1
+        do { value /= 1024; index++ } while (value >= 1024 && index < units.length - 1)
+        return value.toFixed(value >= 10 ? 1 : 2) + " " + units[index]
+    }
+    function fileRows() {
+        const rows = [{title:"Location", value:fileBrowser.directory || fileBrowser.error, action:fileBrowser.directory !== fileBrowser.rootPath ? "fileUp" : ""}]
+        const offset = filePage * 5
+        const count = fileBrowser.count
+        for (let i = offset; i < Math.min(count, offset + 5); ++i) {
+            const entry = fileBrowser.entry(i)
+            rows.push({title:entry.name, value:entry.directory ? "Folder" : formatBytes(entry.size), action:"fileOpen", path:entry.path, directory:entry.directory})
+        }
+        if (filePage > 0) rows.push({title:"Previous page", action:"filePrev"})
+        if (count > offset + 5 || fileBrowser.hasMore) rows.push({title:"Next page", action:"fileNext"})
+        return rows
     }
     function minuteText(value) { return ("0" + Math.floor(value / 60)).slice(-2) + ":" + ("0" + value % 60).slice(-2) }
     function useRow(row) {
@@ -132,6 +190,7 @@ Window {
         case "latitude": weather.setLocation(weather.latitude + 0.1, weather.longitude); break
         case "longitude": weather.setLocation(weather.latitude, weather.longitude + 0.1); break
         case "wifi": backend.toggleWifi(); break
+        case "internetCheck": networkService.checkInternetConnectivity(); break
         case "volume": backend.volumeStep(5); break
         case "mute": backend.toggleMute(); break
         case "picture": backend.cyclePicture(); break
@@ -143,10 +202,25 @@ Window {
         case "quality": preferences.graphicsQuality = (preferences.graphicsQuality + 1) % 3; break
         case "timeFormat": preferences.timeFormat = (preferences.timeFormat + 1) % 3; break
         case "dateFormat": preferences.dateFormat = (preferences.dateFormat + 1) % 3; break
-        case "restart": pendingPower = "Restart"; dialogChoice = 0; break
-        case "shutdown": pendingPower = "Power off"; dialogChoice = 0; break
+        case "restart": if (root.dev) { pendingPower = "Restart"; dialogChoice = 0 } else backend.powerAction("Restart"); break
+        case "shutdown": if (root.dev) { pendingPower = "Power off"; dialogChoice = 0 } else backend.powerAction("Power off"); break
         case "input": backend.selectInput(row.id); break
         case "media": backend.openMedia(row.title); break
+        case "mediaToggle": mediaService.togglePlayback(); break
+        case "mediaSeek": mediaService.seek(mediaService.position + 10000); break
+        case "mediaStop": mediaService.stop(); break
+        case "mediaFullscreen": mediaFullscreen = true; break
+        case "fileUp": if (fileBrowser.goUp()) { filePage = 0; fileBrowser.loadNextBatch(); navigation.setIndex(0, rows.length) } break
+        case "fileOpen":
+            if (row.directory) { if (fileBrowser.openDirectory(row.path)) { filePage = 0; fileBrowser.loadNextBatch(); navigation.setIndex(0, rows.length) } }
+            else if (mediaService.openFile(row.path)) { navigation.go("media"); mediaFullscreen = mediaService.kind === "image" || mediaService.kind === "video" }
+            else backend.playbackUnavailable()
+            break
+        case "fileNext":
+            if (fileBrowser.count <= (filePage + 1) * 5 && fileBrowser.hasMore) fileBrowser.loadNextBatch()
+            if (fileBrowser.count > (filePage + 1) * 5) { filePage++; navigation.setIndex(0, rows.length) }
+            break
+        case "filePrev": filePage = Math.max(0, filePage - 1); navigation.setIndex(0, rows.length); break
         }
     }
     function activateApp(index) {
@@ -245,6 +319,17 @@ Window {
         else if (sharing.state === "Awaiting authorization · demo") sharing.authorize(false)
     }
     function handleAction(action) {
+        if (mediaFullscreen) {
+            if (action === "back") { mediaFullscreen = false; mediaService.stop() }
+            else if (action === "home") { mediaFullscreen = false; mediaService.stop(); navigation.home() }
+            else if (action === "select" || action === "playPause") mediaService.togglePlayback()
+            else if (action === "stop") { mediaFullscreen = false; mediaService.stop() }
+            else if (action === "left" || action === "right") mediaService.seek(mediaService.position + (action === "right" ? 10000 : -10000))
+            else if (action === "volumeUp") backend.volumeStep(5)
+            else if (action === "volumeDown") backend.volumeStep(-5)
+            else if (action === "mute") backend.toggleMute()
+            return
+        }
         if (action === "fullscreen") { if (root.visibility === Window.FullScreen) root.showNormal(); else root.showFullScreen(); return }
         if (dialogOpen) {
             if (action === "left") dialogChoice = 0
@@ -260,6 +345,9 @@ Window {
         if (action === "mute") { backend.toggleMute(); return }
         if (action === "volumeUp") { backend.volumeStep(5); return }
         if (action === "volumeDown") { backend.volumeStep(-5); return }
+        if (action === "stop" && page === "media") { mediaService.stop(); return }
+        if (action === "channelUp" || action === "channelDown" || action === "stop") { backend.playbackUnavailable(); return }
+        if (action === "powerRequest") { if (root.dev) { pendingPower = "Power off"; dialogChoice = 0 } else backend.powerAction("Power off"); return }
         if (overlay.open) {
             if (action === "back") overlay.hide()
             else if (action === "select") useRow(controlRows[overlay.index])
@@ -287,11 +375,13 @@ Window {
             if (action === "left") { clockFocused = false; headerZone = "tabs"; tabIndex = 4; return }
             if (action === "left" || action === "right" || action === "up") return
         }
+        if (action === "playPause" && page === "media") { mediaService.togglePlayback(); return }
         if (action === "playPause" || action === "next" || action === "previous") { backend.playbackUnavailable(); return }
         if (action === "up" && page !== "boot" && navigation.index < (page === "applications" || page === "streaming" ? 6 : 1)) { clockFocused = true; headerZone = "status"; return }
         if (page === "boot") { if (action === "select" || action === "back") navigation.home(); return }
         if (action === "back") {
             if (organizing) organizing = false
+            else if (page === "files" && fileBrowser.directory !== fileBrowser.rootPath) { fileBrowser.goUp(); fileBrowser.loadNextBatch(); filePage = 0; navigation.setIndex(0, rows.length) }
             else {
                 launchVeil.cancel()
                 navigation.back()
@@ -332,7 +422,7 @@ Window {
         }
     }
     Connections { target: remote; function onAction(name) { root.handleAction(name) } }
-    WallpaperSurface { suspended: root.visibility === Window.Minimized || root.visibility === Window.Hidden; variant: preferences.wallpaper; quality: preferences.graphicsQuality }
+    WallpaperSurface { suspended: root.visibility === Window.Minimized || root.visibility === Window.Hidden || root.mediaFullscreen; variant: preferences.wallpaper; quality: preferences.graphicsQuality }
     Item {
         anchors.fill: parent; visible: page === "boot"
         Text { anchors.centerIn: parent; text: "KiranLillyMinnu♡"; color: Design.ThemeTokens.text; font.pixelSize: 47 * u; font.letterSpacing: 0; font.weight: Font.Normal }
@@ -341,14 +431,14 @@ Window {
     }
     Timer { interval: 15000; running: page === "boot"; repeat: false; onTriggered: navigation.home() }
     Item {
-        anchors.fill: parent; visible: page !== "boot"
+        anchors.fill: parent; visible: page !== "boot" && !mediaFullscreen
         GlobalHeader {
             id: globalHeader
             unit: root.u; focusZone: root.page === "home" ? root.homeZone : root.headerZone
             tabIndex: root.tabIndex
             reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality
             timeText: clockService.timeText; dateText: clockService.dateText
-            wifiEnabled: backend.wifiEnabled; rain: weather.raining
+            wifiEnabled: networkService.connected; networkLabel: networkService.connected ? "Local network" : "Offline"; rain: weather.raining
             onTabSelected: function(index) { root.selectHeaderTab(index) }
             onStatusSelected: { if (root.page === "home") root.homeZone = "status"; else root.headerZone = "status"; root.clockFocused = true; overlay.show() }
         }
@@ -385,6 +475,12 @@ Window {
         }
         }
         Text { visible: root.dev && page !== "home"; anchors.right: parent.right; anchors.rightMargin: Design.ThemeTokens.safe * u; anchors.bottom: parent.bottom; anchors.bottomMargin: 21 * u; text: "C  CONTROL CENTRE     ESC  BACK"; color: Design.ThemeTokens.soft; font.pixelSize: 11 * u }
+    }
+    Rectangle {
+        anchors.fill: parent; visible: mediaFullscreen; color: "#080D15"
+        Image { anchors.fill: parent; visible: mediaService.kind === "image"; source: visible ? mediaService.source : ""; fillMode: Image.PreserveAspectFit; asynchronous: true }
+        Loader { anchors.fill: parent; active: mediaFullscreen && mediaService.kind === "video"; source: "components/LocalVideoPreview.qml" }
+        Text { anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 26 * u; text: mediaService.error || "Back · Close   OK · Pause/Play"; color: Design.ThemeTokens.text; font.pixelSize: 17 * u }
     }
     ControlCentreOverlay {
         open: overlay.open; focusedIndex: overlay.index; values: root.controlRows; unit: root.u
