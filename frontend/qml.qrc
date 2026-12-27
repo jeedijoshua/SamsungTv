@@ -3,6 +3,7 @@
 <file>Main.qml</file>
 <file>components/VideoWallpaper.qml</file>
 <file>components/AtmosphereLayer.qml</file>
+<file>components/GlassSurface.qml</file>
 <file alias="assets/wallpaper/cottage-silent.mp4">../assets/wallpaper/cottage-silent.mp4</file>
 <file>components/HomeView.qml</file>
 <file>components/GlobalHeader.qml</file>

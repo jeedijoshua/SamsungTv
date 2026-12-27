@@ -18,9 +18,9 @@ Item {
     width: parent.width
     height: 86 * unit
 
-    Rectangle {
+    Design.GlassSurface {
         x: 54 * unit; y: 22 * unit; width: 42 * unit; height: width; radius: width / 2
-        color: Design.ThemeTokens.panel; border.width: 1; border.color: Design.ThemeTokens.accent
+        quality: header.quality
         Text { anchors.centerIn: parent; text: "♡"; color: Design.ThemeTokens.accent; font.pixelSize: 28 * header.unit }
     }
     Text {
@@ -29,17 +29,14 @@ Item {
         text: "KiranLillyMinnu♡"; color: Design.ThemeTokens.text
         font.pixelSize: 18 * header.unit; font.weight: Font.DemiBold; elide: Text.ElideRight
     }
-    Rectangle {
+    Design.GlassSurface {
         id: tabs
         x: (header.width - width) / 2; y: 22 * unit; width: 390 * unit; height: 48 * unit
-        radius: height / 2; color: Design.ThemeTokens.panelStrong
-        border.width: 1; border.color: Design.ThemeTokens.edge
-        Rectangle {
+        radius: height / 2; strong: true; quality: header.quality
+        Design.GlassSurface {
             x: 3 * unit + header.tabIndex * 77 * unit; y: 3 * unit
             width: 76 * unit; height: 42 * unit; radius: height / 2
-            color: header.focusZone === "tabs" ? Design.ThemeTokens.rowFocused : Design.ThemeTokens.row
-            border.width: header.focusZone === "tabs" ? 1 : 0
-            border.color: Design.ThemeTokens.accent
+            focused: header.focusZone === "tabs"; quality: header.quality
             Behavior on x { NumberAnimation { duration: Design.MotionTokens.duration(200, header.reducedMotion, header.quality); easing.type: Design.MotionTokens.easing } }
         }
         Row {
@@ -54,13 +51,10 @@ Item {
             }
         }
     }
-    Rectangle {
+    Design.GlassSurface {
         x: header.width - width - 54 * unit; y: 19 * unit; width: 275 * unit; height: 58 * unit
         radius: 17 * unit
-        color: header.focusZone === "status" ? Design.ThemeTokens.rowFocused : "transparent"
-        border.width: header.focusZone === "status" ? 1 : 0
-        border.color: Design.ThemeTokens.focus
-        Behavior on color { ColorAnimation { duration: Design.MotionTokens.duration(175, header.reducedMotion, header.quality) } }
+        focused: header.focusZone === "status"; quality: header.quality; reducedMotion: header.reducedMotion
         SystemIcon { x: 13 * header.unit; y: 13 * header.unit; width: 20 * header.unit; height: 20 * header.unit; symbol: header.rain ? "weather" : "wifi"; opacity: header.rain || header.wifiEnabled ? 0.95 : 0.45 }
         Text { x: 42 * header.unit; y: 3 * header.unit; width: 220 * header.unit; text: header.timeText; color: Design.ThemeTokens.text; font.pixelSize: 17 * header.unit; font.weight: Font.Medium; horizontalAlignment: Text.AlignRight; font.features: ({"tnum": 1}) }
         Text { x: 42 * header.unit; y: 30 * header.unit; width: 220 * header.unit; text: header.dateText; color: Design.ThemeTokens.muted; font.pixelSize: 10 * header.unit; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft }

@@ -3,28 +3,43 @@ import QtQuick 2.15
 
 QtObject {
     property string environmentMode: "Night"
-    readonly property color midnight: "#171C30"
-    readonly property color twilight: "#303B59"
+    readonly property color midnight: "#101820"
+    readonly property color twilight: "#586068"
     readonly property color lavender: "#54465F"
     readonly property color teal: "#395450"
-    readonly property color gold: "#E7BE91"
-    readonly property color ivory: "#F2EDE7"
+    readonly property color gold: "#F2C58F"
+    readonly property color ivory: "#F5F3EF"
     readonly property color ink: midnight
     readonly property color text: ivory
-    readonly property color muted: "#D7D1CD"
-    readonly property color soft: "#B6AFB4"
+    readonly property color muted: "#C4C9CF"
+    readonly property color soft: "#AEB5BD"
     readonly property color accent: gold
     readonly property color focus: gold
-    property color panel: environmentMode === "Morning" ? "#bb395450" : environmentMode === "Day" ? "#b4303b59" : environmentMode === "Evening" ? "#c254465f" : environmentMode === "Rain" ? "#d0303b59" : "#d0171c30"
-    property color panelStrong: environmentMode === "Morning" ? "#df303b59" : environmentMode === "Day" ? "#d5303b59" : environmentMode === "Evening" ? "#e044354f" : environmentMode === "Rain" ? "#e5263049" : "#e5171c30"
-    property color row: environmentMode === "Morning" ? "#98415a56" : environmentMode === "Day" ? "#943b5062" : environmentMode === "Evening" ? "#9c54465f" : environmentMode === "Rain" ? "#a339485c" : "#98303b59"
-    property color rowFocused: environmentMode === "Morning" ? "#c35e7168" : environmentMode === "Day" ? "#c0576879" : environmentMode === "Evening" ? "#c16c5b70" : environmentMode === "Rain" ? "#c2536474" : "#bf54465f"
-    readonly property color edge: "#857d8996"
-    readonly property color scrim: "#a6171c30"
-    Behavior on panel { ColorAnimation { duration: 2300 } }
-    Behavior on panelStrong { ColorAnimation { duration: 2300 } }
-    Behavior on row { ColorAnimation { duration: 2300 } }
-    Behavior on rowFocused { ColorAnimation { duration: 2300 } }
+    readonly property bool brightEnvironment: environmentMode === "Morning" || environmentMode === "Day"
+    property color panel: brightEnvironment ? "#a6101820" : "#89101820"
+    property color panelStrong: brightEnvironment ? "#d4101820" : "#ba101820"
+    property color row: brightEnvironment ? "#ac25292d" : "#8e25292d"
+    property color rowFocused: brightEnvironment ? "#cb4d4d48" : "#b44d4d48"
+    readonly property color glassTop: brightEnvironment ? "#bc45494a" : "#a545494a"
+    readonly property color glassMiddle: brightEnvironment ? "#b3262a2d" : "#a0262a2d"
+    readonly property color glassBottom: brightEnvironment ? "#a9171d20" : "#94171d20"
+    readonly property color glassStrongTop: brightEnvironment ? "#d63c4042" : "#c53c4042"
+    readonly property color glassStrongMiddle: brightEnvironment ? "#d225292d" : "#c325292d"
+    readonly property color glassStrongBottom: brightEnvironment ? "#d8171c20" : "#c8171c20"
+    readonly property color glassModalTop: "#e43c4042"
+    readonly property color glassModalMiddle: "#e325292d"
+    readonly property color glassModalBottom: "#e8171c20"
+    readonly property color glassFocusTop: "#d05c5850"
+    readonly property color glassFocusMiddle: "#bd41423f"
+    readonly property color glassFocusBottom: "#b925292a"
+    readonly property color edge: "#5cFFFFFF"
+    readonly property color specular: "#78FFF4E4"
+    readonly property color shadow: "#4a000000"
+    readonly property color scrim: "#ac080c11"
+    Behavior on panel { ColorAnimation { duration: 320 } }
+    Behavior on panelStrong { ColorAnimation { duration: 320 } }
+    Behavior on row { ColorAnimation { duration: 320 } }
+    Behavior on rowFocused { ColorAnimation { duration: 320 } }
     readonly property int safe: 70
     readonly property int space1: 6
     readonly property int space2: 12

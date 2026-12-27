@@ -18,17 +18,16 @@ Item {
     Rectangle {
         visible: tile.focused && tile.quality === 2
         x: 3 * unit; y: 6 * unit; width: artwork.width; height: artwork.height
-        radius: Design.ThemeTokens.radiusMedium * unit; color: "#50171c30"
+        radius: Design.ThemeTokens.radiusMedium * unit; color: Design.ThemeTokens.shadow
     }
-    Rectangle {
+    Design.GlassSurface {
         id: artwork
         width: parent.width; height: Design.ThemeTokens.tileHeight * unit
         radius: Design.ThemeTokens.radiusMedium * unit; clip: true
-        color: Design.ThemeTokens.panel
-        Rectangle {
+        focused: tile.focused; quality: tile.quality; reducedMotion: tile.reducedMotion
+        Design.GlassSurface {
             anchors.centerIn: parent; width: 78 * unit; height: width; radius: width / 2
-            color: Design.ThemeTokens.row
-            border.width: 1; border.color: Design.ThemeTokens.edge
+            quality: tile.quality
             Image {
                 anchors.centerIn: parent; width: 67 * unit; height: width
                 source: tile.app ? (["netflix","youtube","jiohotstar","primevideo","browser","photos"].indexOf(tile.app.id) >= 0

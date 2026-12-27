@@ -11,9 +11,9 @@ Item {
     signal activated(int index)
     anchors.fill: parent
     Text { x: Design.ThemeTokens.safe * unit; y: 92 * unit; text: "Screen Sharing"; color: Design.ThemeTokens.text; font.pixelSize: 38 * unit; font.weight: Font.DemiBold }
-    Rectangle {
+    Design.GlassSurface {
         x: Design.ThemeTokens.safe * unit; y: 157 * unit; width: parent.width - 2 * x; height: 164 * unit
-        radius: Design.ThemeTokens.radiusLarge * unit; color: Design.ThemeTokens.panel; border.color: Design.ThemeTokens.edge
+        radius: Design.ThemeTokens.radiusLarge * unit; quality: view.quality; reducedMotion: view.reducedMotion
         SystemIcon { x: 24 * unit; y: 30 * unit; width: 54 * unit; height: 54 * unit; symbol: "sharing" }
         Text { x: 96 * unit; y: 27 * unit; text: service.receiverName.replace("KiranLillyMinnu♡ ", ""); color: Design.ThemeTokens.text; font.pixelSize: 25 * unit; font.weight: Font.DemiBold }
         Text { x: 96 * unit; y: 65 * unit; text: "Desktop receiver simulation · no network discovery"; color: Design.ThemeTokens.muted; font.pixelSize: 14 * unit }
@@ -21,9 +21,9 @@ Item {
         Text { x: 117 * unit; y: 100 * unit; text: service.state; color: Design.ThemeTokens.text; font.pixelSize: 17 * unit; font.weight: Font.Medium }
         Text { anchors.right: parent.right; anchors.rightMargin: 25 * unit; y: 104 * unit; text: service.deviceName ? (service.state === "Connected · demo" ? "Connected: " : "Request from: ") + service.deviceName : "No device connected"; color: Design.ThemeTokens.muted; font.pixelSize: 13 * unit }
     }
-    Rectangle {
+    Design.GlassSurface {
         x: Design.ThemeTokens.safe * unit; y: 340 * unit; width: 370 * unit; height: 329 * unit
-        radius: Design.ThemeTokens.radiusMedium * unit; color: Design.ThemeTokens.panel; border.color: Design.ThemeTokens.edge
+        radius: Design.ThemeTokens.radiusMedium * unit; quality: view.quality; reducedMotion: view.reducedMotion
         Text { x: 20 * unit; y: 20 * unit; text: "PROTOCOL AVAILABILITY"; color: Design.ThemeTokens.accent; font.pixelSize: 11 * unit; font.letterSpacing: 2 * unit; font.weight: Font.DemiBold }
         Column {
             x: 20 * unit; y: 56 * unit; width: parent.width - 40 * unit; spacing: 17 * unit

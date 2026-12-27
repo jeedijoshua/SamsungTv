@@ -17,7 +17,7 @@ Item {
     z: 30
     Behavior on x { NumberAnimation { duration: Design.MotionTokens.duration(Design.MotionTokens.notification, note.reducedMotion, note.quality); easing.type: Design.MotionTokens.easing } }
     Behavior on opacity { NumberAnimation { duration: Design.MotionTokens.duration(Design.MotionTokens.notification, note.reducedMotion, note.quality) } }
-    Rectangle { anchors.fill: parent; radius: 18 * unit; color: Design.ThemeTokens.panelStrong; border.color: Design.ThemeTokens.edge; border.width: 1 }
+    Design.GlassSurface { anchors.fill: parent; radius: 18 * unit; strong: true; quality: note.quality; reducedMotion: note.reducedMotion }
     SystemIcon { x: 15 * unit; anchors.verticalCenter: parent.verticalCenter; width: 25 * unit; height: 25 * unit; symbol: "info" }
     Text {
         x: 49 * unit; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 65 * unit

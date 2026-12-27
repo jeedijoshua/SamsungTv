@@ -1,5 +1,11 @@
 # KantOS visual and motion system
 
+## Final glass material refinement · 27 December 2026
+
+`GlassSurface.qml` is the shared neutral material for the navigation capsule, active tab, status group, Home hero, application dock, circular icon wells, quick tools, recent footer, Settings rows, Control Centre, dialog and notification. The `ThemeTokens` palette now uses a dark `#101820` foundation, white and warm specular edges, and a champagne focus border. The material uses one three-stop vertical gradient and a one-pixel top reflection; it does not use blur, framebuffer capture or a shader. Modal panels use a denser neutral gradient to keep controls readable over the wallpaper. The existing application art and icon colors are unchanged.
+
+Eco disables the material gradient and top reflection, while Balanced and Premium retain a static reflection with different opacity. Focus and press motion still use the existing interruptible duration tokens; reduced motion applies to the material color and border transitions. Morning and Day use a slightly denser neutral foundation than darker environments through shared tokens, with a 320 ms color transition. The approved layout, seven-column dock, wallpaper and service boundaries are unchanged.
+
 The shell uses the original cottage landscape, Twilight Glass surfaces, and bundled Inter typography. A single root-owned `GlobalHeader` remains mounted on normal shell routes. Home has a selected-app hero, seven-card dock, six quick tools, and compact footer; the 12-app library retains the configurable six-column arrangement. tvOS informs spacing and remote interaction; no Apple assets, fonts, or code are bundled. `ThemeTokens.qml` supplies shared colors and geometry, `MotionTokens.qml` supplies motion timing, and `IconRegistry.qml` maps semantic icons to local SVGs.
 
 Home's fixed dock exposes six named applications and an Apps library entry. Library tiles use the original local nameplates. `FocusSurface`, `ApplicationTile`, `SystemIcon`, `ToggleControl`, `VolumeSlider`, `NotificationOverlay`, and `SystemDialog` provide repeated behavior. The Control Centre is modal and does not change route history; Back restores the underlying focus.

@@ -13,7 +13,7 @@ capture() {
     sips -s format jpeg -s formatOptions 88 /private/tmp/kantos-home.png --out "$output/$name.jpg" >/dev/null
 }
 
-"$binary" --capture-hd
+"$binary" --capture-hd --capture-screen=home
 sips -s format jpeg -s formatOptions 88 /private/tmp/kantos-hd.png --out "$output/home-full-hd.jpg" >/dev/null
 capture home-preview
 capture control-centre --capture-screen=controlCentre

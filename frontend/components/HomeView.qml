@@ -37,18 +37,11 @@ Item {
     }
     function appName(app) { return app ? (app.id === "browser" ? "Web Browser" : app.name) : "All applications" }
 
-    Rectangle {
+    Design.GlassSurface {
         id: hero
         x: 54 * unit; y: 106 * unit; width: parent.width - 108 * unit; height: 232 * unit
-        radius: 25 * unit; clip: true; color: Design.ThemeTokens.panelStrong
-        border.width: 1; border.color: Design.ThemeTokens.edge
-        Rectangle {
-            anchors.fill: parent; radius: parent.radius
-            gradient: Gradient {
-                GradientStop { position: 0; color: "#46293b4b" }
-                GradientStop { position: 1; color: "#12111b26" }
-            }
-        }
+        radius: 25 * unit; clip: true; strong: true
+        quality: home.quality; reducedMotion: home.reducedMotion
         Item {
             x: 30 * unit; y: 26 * unit; width: hero.width * 0.49 - 45 * unit; height: hero.height - 52 * unit
             Text { text: "SELECTED EXPERIENCE"; color: Design.ThemeTokens.accent; font.pixelSize: 11 * unit; font.weight: Font.DemiBold; font.letterSpacing: 1.2 * unit }
@@ -70,31 +63,31 @@ Item {
                 y: 143 * unit; spacing: 10 * unit
                 Repeater {
                     model: [!home.selectedApp ? "Browse Apps" : home.selectedApp.available ? "Open App" : "View Requirements", "Details"]
-                    delegate: Rectangle {
+                    delegate: Design.GlassSurface {
                         width: index === 0 ? 150 * unit : 105 * unit; height: 36 * unit; radius: 12 * unit
-                        color: home.focusZone === "hero" && home.heroActionIndex === index ? Design.ThemeTokens.rowFocused : Design.ThemeTokens.row
-                        border.width: 1; border.color: home.focusZone === "hero" && home.heroActionIndex === index ? Design.ThemeTokens.focus : Design.ThemeTokens.edge
+                        focused: home.focusZone === "hero" && home.heroActionIndex === index
+                        quality: home.quality; reducedMotion: home.reducedMotion
                         Text { anchors.centerIn: parent; text: modelData; color: Design.ThemeTokens.text; font.pixelSize: 12 * unit; font.weight: Font.Medium }
                         MouseArea { anchors.fill: parent; onClicked: home.heroActionActivated(index) }
                     }
                 }
             }
         }
-        Rectangle {
+        Design.GlassSurface {
             x: hero.width * 0.51; y: 14 * unit; width: hero.width * 0.49 - 14 * unit; height: hero.height - 28 * unit
-            radius: 18 * unit; clip: true; color: Design.ThemeTokens.row
+            radius: 18 * unit; clip: true; quality: home.quality
             Image {
                 id: heroArt
-                anchors.fill: parent
+                anchors.fill: parent; anchors.margins: 10 * unit
                 source: Design.IconRegistry.hero(home.selectedApp ? home.selectedApp.id : "apps")
                 sourceSize.width: 768; sourceSize.height: 432
                 fillMode: Image.PreserveAspectCrop; cache: true; asynchronous: true
                 onSourceChanged: artReveal.restart()
                 NumberAnimation { id: artReveal; target: heroArt; property: "opacity"; from: 0.35; to: 1; duration: Design.MotionTokens.duration(220, home.reducedMotion, home.quality) }
             }
-            Rectangle {
+            Design.GlassSurface {
                 anchors.centerIn: parent; width: 150 * unit; height: width; radius: width / 2
-                color: "#49303b59"; border.width: 1; border.color: "#65e7be91"
+                quality: home.quality; strong: true
             }
             Image {
                 anchors.centerIn: parent; width: 119 * unit; height: width
@@ -116,16 +109,14 @@ Item {
                 property bool current: home.focusZone === "dock" && home.dockIndex === index
                 z: current ? 2 : 0; scale: current ? 1.04 : 1
                 Behavior on scale { NumberAnimation { duration: Design.MotionTokens.duration(175, home.reducedMotion, home.quality); easing.type: Design.MotionTokens.easing } }
-                Rectangle {
+                Design.GlassSurface {
                     anchors.fill: parent; radius: 19 * unit
-                    color: dockCard.current ? Design.ThemeTokens.rowFocused : Design.ThemeTokens.panel
-                    border.width: 1; border.color: dockCard.current ? Design.ThemeTokens.focus : Design.ThemeTokens.edge
+                    focused: dockCard.current; quality: home.quality; reducedMotion: home.reducedMotion
                 }
-                Rectangle {
+                Design.GlassSurface {
                     x: (parent.width - width) / 2; y: 16 * unit; width: 82 * unit; height: width; radius: width / 2
-                    color: dockCard.current ? Design.ThemeTokens.panelStrong : Design.ThemeTokens.row
+                    focused: dockCard.current; quality: home.quality
                     clip: true
-                    border.width: 1; border.color: dockCard.current ? "#75e7be91" : Design.ThemeTokens.edge
                     Image {
                         anchors.fill: parent; anchors.margins: 5 * unit
                         source: Design.IconRegistry.application(index === 6 ? "apps" : home.dockIds[index])
@@ -149,14 +140,13 @@ Item {
         x: 54 * unit; y: 575 * unit; spacing: 10 * unit
         Repeater {
             model: home.tools
-            delegate: Rectangle {
+            delegate: Design.GlassSurface {
                 id: toolCard
                 width: (1172 - 50) / 6 * unit; height: 75 * unit; radius: 15 * unit
                 property bool current: home.focusZone === "tools" && home.toolIndex === index
-                color: current ? Design.ThemeTokens.rowFocused : Design.ThemeTokens.panel
-                border.width: 1; border.color: current ? Design.ThemeTokens.focus : Design.ThemeTokens.edge
-                Rectangle {
-                    x: 10 * unit; y: 14 * unit; width: 44 * unit; height: width; radius: width / 2; color: Design.ThemeTokens.row
+                focused: current; quality: home.quality; reducedMotion: home.reducedMotion
+                Design.GlassSurface {
+                    x: 10 * unit; y: 14 * unit; width: 44 * unit; height: width; radius: width / 2; quality: home.quality
                     SystemIcon { anchors.centerIn: parent; width: 25 * unit; height: width; symbol: modelData.icon }
                 }
                 Text { x: 63 * unit; y: 13 * unit; width: parent.width - 70 * unit; text: modelData.title; color: Design.ThemeTokens.text; font.pixelSize: 13 * unit; font.weight: Font.Medium; elide: Text.ElideRight }
@@ -165,9 +155,9 @@ Item {
             }
         }
     }
-    Rectangle {
+    Design.GlassSurface {
         x: 54 * unit; y: 671 * unit; width: parent.width - 108 * unit; height: 31 * unit; radius: 10 * unit
-        color: Design.ThemeTokens.panel
+        quality: home.quality
         Text {
             x: 12 * unit; anchors.verticalCenter: parent.verticalCenter; width: parent.width * 0.55
             text: home.recent.length ? "RECENT  ·  " + home.recent.map(function(app) { return home.appName(app) }).join("  ·  ") : "RECENT  ·  Opened system apps appear here"
