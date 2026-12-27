@@ -1,24 +1,61 @@
 #pragma once
 #include <QObject>
-#include <QString>
+#include <QTimer>
+#include "LanPairingAuthority.h"
+#include "LanRemoteServer.h"
+class HostNetworkService;
+class RemoteInput;
+class LocalMediaService;
+class Backend;
 
-// Frontend contract. A future authenticated local service may implement this API.
-// This build deliberately exposes no listener, token, or pairing QR code.
+// HTTP/WS preview is available only with an explicit trusted-LAN development flag.
 class PhonePairingService final : public QObject {
     Q_OBJECT
-    Q_PROPERTY(bool available READ available CONSTANT)
-    Q_PROPERTY(QString status READ status CONSTANT)
-    Q_PROPERTY(QString connectedDevice READ connectedDevice CONSTANT)
-    Q_PROPERTY(QString error READ error CONSTANT)
-    Q_PROPERTY(int expiresInSeconds READ expiresInSeconds CONSTANT)
+    Q_PROPERTY(bool available READ available NOTIFY changed)
+    Q_PROPERTY(bool enabled READ enabled NOTIFY changed)
+    Q_PROPERTY(QString status READ status NOTIFY changed)
+    Q_PROPERTY(QString connectedDevice READ connectedDevice NOTIFY changed)
+    Q_PROPERTY(QString pendingDevice READ pendingDevice NOTIFY changed)
+    Q_PROPERTY(QString error READ error NOTIFY changed)
+    Q_PROPERTY(QString pairingUrl READ pairingUrl NOTIFY changed)
+    Q_PROPERTY(QString qrImage READ qrImage NOTIFY changed)
+    Q_PROPERTY(QString localAddress READ localAddress NOTIFY changed)
+    Q_PROPERTY(int expiresInSeconds READ expiresInSeconds NOTIFY changed)
+    Q_PROPERTY(int activeSessions READ activeSessions NOTIFY changed)
+    Q_PROPERTY(QVariantList devices READ devices NOTIFY changed)
 public:
-    explicit PhonePairingService(QObject *parent = nullptr) : QObject(parent) {}
-    bool available() const { return false; }
-    QString status() const { return QStringLiteral("Unavailable · pairing service not installed"); }
-    QString connectedDevice() const { return QStringLiteral("None"); }
-    QString error() const { return QStringLiteral("Local authenticated pairing service is required"); }
-    int expiresInSeconds() const { return 0; }
-    Q_INVOKABLE bool beginPairing() { return false; }
-    Q_INVOKABLE bool disconnect() { return false; }
-    Q_INVOKABLE bool revoke() { return false; }
+    PhonePairingService(bool trustedLanDevelopment, HostNetworkService *network, RemoteInput *input,
+                        LocalMediaService *media, Backend *backend, QObject *parent = nullptr);
+    bool available() const { return m_trustedLanDevelopment; }
+    bool enabled() const { return m_server.listening(); }
+    QString status() const;
+    QString connectedDevice() const;
+    QString pendingDevice() const { return m_authority.pendingDevice(); }
+    QString error() const { return m_error; }
+    QString pairingUrl() const;
+    QString qrImage() const { return m_qrImage; }
+    QString localAddress() const { return m_address; }
+    int expiresInSeconds() const;
+    int activeSessions() const { return m_authority.activeSessions(); }
+    QVariantList devices() { return m_authority.devices(); }
+    Q_INVOKABLE bool enable();
+    Q_INVOKABLE void disable();
+    Q_INVOKABLE bool beginPairing();
+    Q_INVOKABLE bool approvePending(bool accepted);
+    Q_INVOKABLE bool revokeDevice(const QString &id);
+    Q_INVOKABLE void disconnectAll();
+signals:
+    void changed();
+private:
+    bool m_trustedLanDevelopment;
+    HostNetworkService *m_network;
+    RemoteInput *m_input;
+    LocalMediaService *m_media;
+    Backend *m_backend;
+    LanPairingAuthority m_authority;
+    LanRemoteServer m_server;
+    QTimer m_expiryTimer;
+    QTimer m_stateTimer;
+    QString m_token, m_address, m_error, m_qrImage;
+    void publishState();
 };

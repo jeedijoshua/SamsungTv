@@ -12,6 +12,7 @@ option(KANTOS_BUILD_TESTS "Build unit tests" ON)
 
 find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2)
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Network)
+find_package(Qt${QT_VERSION_MAJOR} QUIET COMPONENTS WebSockets)
 if(QT_VERSION_MAJOR EQUAL 6)
     find_package(Qt6 QUIET COMPONENTS Multimedia)
 endif()
@@ -32,9 +33,13 @@ add_library(kantos_core STATIC
     services/HostAudioService.cpp
     services/LanPairingAuthority.cpp
     services/LanRemoteServer.cpp
+    services/HttpRequestParser.cpp
+    services/PhonePairingService.cpp
+    services/PairingQr.cpp
     services/HostStorageService.cpp
     services/LocalFileModel.cpp
     services/LocalMediaService.cpp
+    phone/phone.qrc
     services/ScreenSharingService.cpp
     services/SystemControls.h
     services/PhonePairingService.h
@@ -45,6 +50,10 @@ add_library(kantos_core STATIC
 )
 target_include_directories(kantos_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(kantos_core PUBLIC Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Gui Qt${QT_VERSION_MAJOR}::Network)
+if(TARGET Qt${QT_VERSION_MAJOR}::WebSockets)
+    target_link_libraries(kantos_core PUBLIC Qt${QT_VERSION_MAJOR}::WebSockets)
+    target_compile_definitions(kantos_core PUBLIC KANTOS_WEBSOCKETS=1)
+endif()
 if(TARGET Qt6::Multimedia)
     target_link_libraries(kantos_core PUBLIC Qt6::Multimedia)
     target_compile_definitions(kantos_core PUBLIC KANTOS_LOCAL_MEDIA=1)

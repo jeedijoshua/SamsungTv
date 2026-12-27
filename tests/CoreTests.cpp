@@ -12,6 +12,7 @@
 #include "services/ServiceRegistry.h"
 #include "platform/RemoteInput.h"
 #include "services/LanPairingAuthority.h"
+#include "services/PairingQr.h"
 #include "services/LocalMediaService.h"
 #include <QTemporaryDir>
 #include <QDir>
@@ -48,12 +49,21 @@ private slots:
     void capabilitiesRemainTruthful();
     void pairingRequiresApprovalAndExpires();
     void remoteSessionsEnforceAllowlistAndRateLimit();
+    void pairingQrHasBoundedPayload();
 private:
     QTemporaryDir m_settingsDir;
 };
 
 void CoreTests::initTestCase() {
     QVERIFY(m_settingsDir.isValid());
+}
+void CoreTests::pairingQrHasBoundedPayload() {
+    const QByteArray url = "http://192.168.100.100:65535/#abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG";
+    const QImage image = pairingQr(url);
+    QCOMPARE(image.size(), QSize(246, 246));
+    QVERIFY(pairingQr(QByteArray(79, 'x')).isNull());
+    const QString output = qEnvironmentVariable("KANTOS_QR_TEST_OUTPUT");
+    if (!output.isEmpty()) QVERIFY(image.save(output));
 }
 
 void CoreTests::nativeHostFacts() {
@@ -209,14 +219,22 @@ void CoreTests::pairingRequiresApprovalAndExpires() {
     QVERIFY(pairing.requestApproval(QStringLiteral("invalid"), QStringLiteral("Phone")).isEmpty());
     const QString id = pairing.requestApproval(first, QStringLiteral("Living room phone"));
     QVERIFY(!id.isEmpty());
+    QVERIFY(pairing.pairingExpiresInMs() > 0);
     QVERIFY(pairing.requestApproval(first, QStringLiteral("Second phone")).isEmpty());
     QVERIFY(pairing.takeApprovedSession(id).isEmpty());
     QVERIFY(!pairing.approve(QStringLiteral("wrong"), true));
+    now += 59000;
     QVERIFY(pairing.approve(id, true));
+    QVERIFY(pairing.pairingExpiresInMs() >= 29000);
+    now += 2000; // Past the original code deadline, still within pickup window.
     const QString session = pairing.takeApprovedSession(id);
     QVERIFY(!session.isEmpty());
     QVERIFY(pairing.takeApprovedSession(id).isEmpty());
     QVERIFY(pairing.authorize(session, QStringLiteral("home")));
+    const QVariantList devices = pairing.devices();
+    QCOMPARE(devices.size(), 1);
+    QVERIFY(!devices.first().toMap().value(QStringLiteral("id")).toString().isEmpty());
+    QCOMPARE(devices.first().toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Living room phone"));
     now += 1800001;
     QVERIFY(!pairing.authorize(session, QStringLiteral("home")));
     const QString second = pairing.beginPairing();
@@ -235,12 +253,20 @@ void CoreTests::remoteSessionsEnforceAllowlistAndRateLimit() {
     const QString session = pairing.takeApprovedSession(id);
     QVERIFY(!pairing.authorize(QStringLiteral("invalid"), QStringLiteral("home")));
     QVERIFY(!pairing.authorize(session, QStringLiteral("shell")));
-    for (int i = 0; i < 20; ++i) QVERIFY(pairing.authorize(session, QStringLiteral("left")));
+    QVERIFY(pairing.authorize(session, QStringLiteral("seekBack")));
+    for (int i = 0; i < 19; ++i) QVERIFY(pairing.authorize(session, QStringLiteral("left")));
     QVERIFY(!pairing.authorize(session, QStringLiteral("left")));
     now += 1000;
     QVERIFY(pairing.authorize(session, QStringLiteral("left")));
     QVERIFY(pairing.revoke(session));
     QVERIFY(!pairing.authorize(session, QStringLiteral("left")));
+    const QString second = pairing.beginPairing();
+    const QString secondId = pairing.requestApproval(second, QStringLiteral("Second"));
+    QVERIFY(pairing.approve(secondId, true));
+    const QString secondSession = pairing.takeApprovedSession(secondId);
+    const QString publicId = pairing.devices().last().toMap().value(QStringLiteral("id")).toString();
+    QVERIFY(pairing.revokeDevice(publicId));
+    QVERIFY(!pairing.validSession(secondSession));
 }
 
 void CoreTests::allScreensReachable() {

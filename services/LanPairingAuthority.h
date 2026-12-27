@@ -3,9 +3,10 @@
 #include <QHash>
 #include <QElapsedTimer>
 #include <QString>
+#include <QVariantList>
 #include <functional>
 
-// In-memory LAN credentials. No listener, persistence, QR or unauthenticated control.
+// In-memory LAN credentials. No persistence or unauthenticated control.
 class LanPairingAuthority final {
 public:
     using Clock = std::function<qint64()>;
@@ -21,11 +22,14 @@ public:
     void clear();
     void expire();
     int activeSessions() const { return m_sessions.size(); }
+    QVariantList devices();
+    bool revokeDevice(const QString &publicId);
+    bool validSession(const QString &sessionToken);
     qint64 pairingExpiresInMs() const;
     static bool allowedCommand(const QString &command);
 private:
     struct Pending { QString token, id, device, approvedToken; qint64 expires = 0; };
-    struct Session { QString device; qint64 expires = 0, windowStart = 0; int windowCount = 0; };
+    struct Session { QString device, publicId; qint64 expires = 0, windowStart = 0; int windowCount = 0; };
     QElapsedTimer m_elapsed;
     Clock m_clock;
     Pending m_pending;

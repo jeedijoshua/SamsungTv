@@ -1,0 +1,6 @@
+<RCC><qresource prefix="/phone">
+<file>remote.html</file>
+<file>remote.css</file>
+<file>remote.js</file>
+<file>favicon.svg</file>
+</qresource></RCC>

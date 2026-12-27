@@ -73,12 +73,28 @@ Window {
             {title:"Remote & Devices", route:"remoteDevices"},
             {title:"Power", route:"power"}]
         case "remoteDevices": return [
-            {title:"Phone remote", value:phonePairing.status},
-            {title:"Connected device", value:phonePairing.connectedDevice},
-            {title:"Pairing", value:"Unavailable · no QR code"},
-            {title:"Pairing expiry", value:"No active pairing"},
-            {title:"Disconnect & revoke", value:"Unavailable"},
-            {title:"Connection", value:phonePairing.error}]
+            {title:"Phone remote · OK to toggle", value:phonePairing.status, action:"remoteToggle"},
+            {title:"Local address", value:phonePairing.localAddress || phonePairing.error || "Unavailable"},
+            {title:"Pair a phone", route:"remotePairing"},
+            {title:"Pending approval", value:phonePairing.pendingDevice || "None", action:"remoteApprove"},
+            {title:"Reject request", value:phonePairing.pendingDevice ? "OK to reject" : "None", action:"remoteReject"},
+            {title:"Authorized devices", value:phonePairing.connectedDevice, route:"remoteAuthorized"},
+            {title:"Disconnect all", value:phonePairing.activeSessions ? "OK to revoke" : "None", action:"remoteDisconnect"}]
+        case "remotePairing": return [
+            {title:"Connection", value:phonePairing.status},
+            {title:"Generate pairing code", value:phonePairing.enabled ? "OK to refresh" : "Enable first", action:"remotePair"},
+            {title:"Expires in", value:phonePairing.expiresInSeconds ? phonePairing.expiresInSeconds + " seconds" : "No active code"},
+            {title:"Pending device", value:phonePairing.pendingDevice || "None"},
+            {title:"Approve device", value:phonePairing.pendingDevice ? "OK to approve" : "None", action:"remoteApprove"},
+            {title:"Reject device", value:phonePairing.pendingDevice ? "OK to reject" : "None", action:"remoteReject"},
+            {title:"Connection error", value:phonePairing.error || "None"}]
+        case "remoteAuthorized": {
+            const devices = phonePairing.devices
+            const list = [{title:"Authorized phones", value:devices.length + " device(s)"}]
+            for (let i = 0; i < devices.length; ++i) list.push({title:devices[i].name, value:"OK to revoke", action:"remoteRevoke", id:devices[i].id})
+            list.push({title:"Disconnect all", action:"remoteDisconnect"})
+            return list
+        }
         case "environmentSchedule": return [
             {title:"Weather", route:"weather"},
             {title:"Morning starts", value:minuteText(environment.morningMinute), action:"morning"},
@@ -161,7 +177,7 @@ Window {
     }
     function heading(screen) {
         if (screen === "weather") return "Weather"
-        const names = {settings:"Settings", network:"Network", picture:"Display & picture", environmentSchedule:"Environment schedule", remoteDevices:"Remote & Devices", sound:"Sound", storage:"Storage", files:"File Manager", system:"System information", systemMore:"System details", dateTime:"Date & time", security:"Security & privacy", power:"Power", inputs:"HDMI Inputs", media:"Media Player"}
+        const names = {settings:"Settings", network:"Network", picture:"Display & picture", environmentSchedule:"Environment schedule", remoteDevices:"Remote & Devices", remotePairing:"Phone pairing", remoteAuthorized:"Authorized phones", sound:"Sound", storage:"Storage", files:"File Manager", system:"System information", systemMore:"System details", dateTime:"Date & time", security:"Security & privacy", power:"Power", inputs:"HDMI Inputs", media:"Media Player"}
         return names[screen] || "KiranLillyMinnu♡"
     }
     function formatBytes(bytes) {
@@ -213,6 +229,12 @@ Window {
         case "mediaToggle": mediaService.togglePlayback(); break
         case "mediaSeek": mediaService.seek(mediaService.position + 10000); break
         case "mediaStop": mediaService.stop(); break
+        case "remoteToggle": if (phonePairing.enabled) phonePairing.disable(); else phonePairing.enable(); break
+        case "remotePair": phonePairing.beginPairing(); break
+        case "remoteApprove": phonePairing.approvePending(true); break
+        case "remoteReject": phonePairing.approvePending(false); break
+        case "remoteRevoke": phonePairing.revokeDevice(row.id); break
+        case "remoteDisconnect": phonePairing.disconnectAll(); break
         case "mediaFullscreen": mediaFullscreen = true; break
         case "fileUp": if (fileBrowser.goUp()) { filePage = 0; fileBrowser.loadNextBatch(); navigation.setIndex(0, rows.length) } break
         case "fileOpen":
@@ -352,6 +374,8 @@ Window {
             if (action === "back") { mediaFullscreen = false; mediaService.stop() }
             else if (action === "home") { mediaFullscreen = false; mediaService.stop(); navigation.home() }
             else if (action === "playPause") mediaService.togglePlayback()
+            else if ((action === "previous" || action === "next" || action === "seekBack" || action === "seekForward") && mediaService.seekable)
+                mediaService.seek(mediaService.position + ((action === "previous" || action === "seekBack") ? -10000 : 10000))
             else if (action === "select") {
                 if (mediaControlIndex === 0) mediaService.togglePlayback()
                 else if (mediaControlIndex === 1 && mediaService.seekable) mediaService.seek(mediaService.position - 10000)
@@ -399,7 +423,7 @@ Window {
         if (action === "mute") { toggleCurrentMute(); return }
         if (action === "volumeUp") { adjustCurrentVolume(5); return }
         if (action === "volumeDown") { adjustCurrentVolume(-5); return }
-        if (action === "stop" && page === "media") { mediaService.stop(); return }
+        if (action === "stop" && mediaService.kind) { mediaService.stop(); return }
         if (action === "channelUp" || action === "channelDown" || action === "stop") { backend.playbackUnavailable(); return }
         if (action === "powerRequest") { if (root.dev) { pendingPower = "Power off"; dialogChoice = 0 } else backend.powerAction("Power off"); return }
         if (page === "home") {
@@ -420,8 +444,11 @@ Window {
             if (action === "left") { clockFocused = false; headerZone = "tabs"; tabIndex = 4; return }
             if (action === "left" || action === "right" || action === "up") return
         }
-        if (action === "playPause" && page === "media") { mediaService.togglePlayback(); return }
-        if (action === "playPause" || action === "next" || action === "previous") { backend.playbackUnavailable(); return }
+        if (action === "playPause" && mediaService.kind) { mediaService.togglePlayback(); return }
+        if ((action === "next" || action === "previous" || action === "seekBack" || action === "seekForward") && mediaService.kind && mediaService.seekable) {
+            mediaService.seek(mediaService.position + ((action === "previous" || action === "seekBack") ? -10000 : 10000)); return
+        }
+        if (action === "playPause" || action === "next" || action === "previous" || action === "seekBack" || action === "seekForward") { backend.playbackUnavailable(); return }
         if (action === "up" && page !== "boot" && navigation.index < (page === "applications" || page === "streaming" ? 6 : 1)) { clockFocused = true; headerZone = "status"; return }
         if (page === "boot") { if (action === "select" || action === "back") navigation.home(); return }
         if (action === "back") {
@@ -516,7 +543,7 @@ Window {
         }
         Loader {
             anchors.fill: parent; active: page !== "home" && page !== "applications" && page !== "streaming" && page !== "controlCentre" && page !== "quickSettings" && page !== "sharing" && page !== "boot"
-            sourceComponent: SettingsView { unit: root.u; heading: root.heading(root.page); rows: root.rows; focusedIndex: navigation.index; reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality; onActivated: function(index) { navigation.setIndex(index, root.rows.length); root.useRow(root.rows[index]) } }
+            sourceComponent: SettingsView { unit: root.u; heading: root.heading(root.page); rows: root.rows; qrSource: root.page === "remotePairing" ? phonePairing.qrImage : ""; manualUrl: root.page === "remotePairing" ? phonePairing.pairingUrl : ""; focusedIndex: navigation.index; reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality; onActivated: function(index) { navigation.setIndex(index, root.rows.length); root.useRow(root.rows[index]) } }
         }
         }
         Text { visible: root.dev && page !== "home"; anchors.right: parent.right; anchors.rightMargin: Design.ThemeTokens.safe * u; anchors.bottom: parent.bottom; anchors.bottomMargin: 21 * u; text: "C  CONTROL CENTRE     ESC  BACK"; color: Design.ThemeTokens.soft; font.pixelSize: 11 * u }

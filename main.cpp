@@ -69,7 +69,6 @@ int main(int argc, char *argv[]) {
     ApplicationManager applications(nullptr, automated ? validationSettings.filePath("applications.ini") : QString());
     ScreenSharingService sharing;
     SystemControls controls;
-    PhonePairingService phonePairing;
     QTemporaryDir measurementSettings;
     const bool measuring = app.arguments().contains("--measure");
     const bool animationCheck = app.arguments().contains("--animation-smoke");
@@ -97,6 +96,9 @@ int main(int argc, char *argv[]) {
     OverlayController overlay;
     RemoteInput remote;
     app.installEventFilter(&remote);
+    PhonePairingService phonePairing(app.arguments().contains(QStringLiteral("--dev")) &&
+        app.arguments().contains(QStringLiteral("--trusted-lan-remote")), services.network(), &remote,
+        services.media(), &backend);
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("environment", &environment);
@@ -489,7 +491,7 @@ int main(int argc, char *argv[]) {
             environment.setSelection(5);
             passed &= qAbs(wallpaper->property("edgeShadeOpacity").toDouble() - 0.48) < 0.001;
             passed &= wallpaper == root->findChild<QObject *>("wallpaperSurface");
-            const QList<QPair<QString, int>> routes = {{"settings",8}, {"network",6}, {"picture",7}, {"environmentSchedule",5}, {"weather",6}, {"sound",3}, {"storage",5}, {"system",8}, {"systemMore",8}, {"dateTime",3}, {"security",4}, {"remoteDevices",6}, {"power",3}, {"sharing",7}, {"media",6}, {"inputs",4}};
+            const QList<QPair<QString, int>> routes = {{"settings",8}, {"network",6}, {"picture",7}, {"environmentSchedule",5}, {"weather",6}, {"sound",3}, {"storage",5}, {"system",8}, {"systemMore",8}, {"dateTime",3}, {"security",4}, {"remoteDevices",7}, {"remotePairing",7}, {"remoteAuthorized",2}, {"power",3}, {"sharing",7}, {"media",6}, {"inputs",4}};
             QElapsedTimer dispatch; dispatch.start();
             for (const auto &route : routes) {
                 navigation.go(route.first);

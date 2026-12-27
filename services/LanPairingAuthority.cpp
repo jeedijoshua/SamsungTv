@@ -31,7 +31,7 @@ QString LanPairingAuthority::beginPairing() {
 }
 
 qint64 LanPairingAuthority::pairingExpiresInMs() const {
-    return m_pending.token.isEmpty() ? 0 : qMax<qint64>(0, m_pending.expires - m_clock());
+    return m_pending.expires == 0 ? 0 : qMax<qint64>(0, m_pending.expires - m_clock());
 }
 
 QString LanPairingAuthority::requestApproval(const QString &pairingToken, const QString &deviceName) {
@@ -54,8 +54,9 @@ bool LanPairingAuthority::approve(const QString &requestId, bool accepted) {
     if (!accepted) { m_pending = Pending{}; return true; }
     if (m_sessions.size() >= 4) return false;
     const QString session = randomToken();
-    m_sessions.insert(session, Session{m_pending.device, m_clock() + 1800000, m_clock(), 0});
+    m_sessions.insert(session, Session{m_pending.device, randomToken(), m_clock() + 1800000, m_clock(), 0});
     m_pending.approvedToken = session;
+    m_pending.expires = m_clock() + 30000; // Separate pickup window after TV approval.
     return true;
 }
 
@@ -73,7 +74,9 @@ bool LanPairingAuthority::allowedCommand(const QString &command) {
         QStringLiteral("select"), QStringLiteral("back"), QStringLiteral("home"), QStringLiteral("control"),
         QStringLiteral("volumeUp"), QStringLiteral("volumeDown"), QStringLiteral("mute"),
         QStringLiteral("channelUp"), QStringLiteral("channelDown"), QStringLiteral("playPause"),
-        QStringLiteral("stop"), QStringLiteral("inputs"), QStringLiteral("powerRequest")
+        QStringLiteral("stop"), QStringLiteral("previous"), QStringLiteral("next"),
+        QStringLiteral("seekBack"), QStringLiteral("seekForward"),
+        QStringLiteral("inputs"), QStringLiteral("powerRequest")
     };
     return allowed.contains(command);
 }
@@ -93,6 +96,24 @@ bool LanPairingAuthority::authorize(const QString &sessionToken, const QString &
 bool LanPairingAuthority::revoke(const QString &sessionToken) {
     if (!m_pending.approvedToken.isEmpty() && constantEquals(sessionToken, m_pending.approvedToken)) m_pending = Pending{};
     return m_sessions.remove(sessionToken) != 0;
+}
+bool LanPairingAuthority::validSession(const QString &sessionToken) {
+    expire();
+    return m_sessions.contains(sessionToken);
+}
+QVariantList LanPairingAuthority::devices() {
+    expire();
+    QVariantList result;
+    for (auto it = m_sessions.cbegin(); it != m_sessions.cend(); ++it)
+        result.append(QVariantMap{{QStringLiteral("id"), it->publicId}, {QStringLiteral("name"), it->device}});
+    return result;
+}
+bool LanPairingAuthority::revokeDevice(const QString &publicId) {
+    expire();
+    for (auto it = m_sessions.begin(); it != m_sessions.end(); ++it) {
+        if (constantEquals(it->publicId, publicId)) { m_sessions.erase(it); return true; }
+    }
+    return false;
 }
 void LanPairingAuthority::clear() { m_pending = Pending{}; m_sessions.clear(); }
 void LanPairingAuthority::expire() {

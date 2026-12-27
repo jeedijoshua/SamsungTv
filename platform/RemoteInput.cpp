@@ -10,6 +10,7 @@ bool RemoteInput::submit(Source source, const QString &command, bool repeated) {
         QStringLiteral("volumeUp"), QStringLiteral("volumeDown"), QStringLiteral("mute"),
         QStringLiteral("channelUp"), QStringLiteral("channelDown"), QStringLiteral("playPause"),
         QStringLiteral("stop"), QStringLiteral("next"), QStringLiteral("previous"),
+        QStringLiteral("seekBack"), QStringLiteral("seekForward"),
         QStringLiteral("inputs"), QStringLiteral("control"), QStringLiteral("powerRequest"),
         QStringLiteral("organize"), QStringLiteral("fullscreen")
     };
