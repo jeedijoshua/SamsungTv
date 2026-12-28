@@ -14,3 +14,15 @@ firmware/
 vendor/
 extracted/
 secrets/
+
+# Local remote authorization and recovery material (never source assets).
+phone-devices.json*
+remembered-devices.json*
+credentials.json*
+.env
+.env.*
+recovery/
+recovery-*/
+*recovery*.tar*
+*recovery*.zip
+kantos-phase3-*.tar*

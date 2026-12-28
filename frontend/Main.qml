@@ -28,6 +28,7 @@ Window {
     property real mediaScrubFraction: -1
     property string pendingPower: ""
     property int dialogChoice: 0
+    property int pairingChoice: 0
     property bool dialogOpen: pendingPower !== "" || sharing.state === "Awaiting authorization · demo"
     property bool dev: developmentMode
     Binding { target: Design.ThemeTokens; property: "environmentMode"; value: environment.atmosphere }
@@ -91,7 +92,7 @@ Window {
         case "remoteAuthorized": {
             const devices = phonePairing.devices
             const list = [{title:"Authorized phones", value:devices.length + " device(s)"}]
-            for (let i = 0; i < devices.length; ++i) list.push({title:devices[i].name, value:"OK to revoke", action:"remoteRevoke", id:devices[i].id})
+            for (let i = 0; i < devices.length; ++i) list.push({title:devices[i].name, value:(devices[i].connected ? "Connected" : "Offline") + " · OK to revoke", action:"remoteRevoke", id:devices[i].id, device:devices[i]})
             list.push({title:"Disconnect all", action:"remoteDisconnect"})
             return list
         }
@@ -174,6 +175,13 @@ Window {
             {title:"Stop", value:mediaService.kind ? "OK to stop" : "No media", action:"mediaStop"}]
         default: return []
         }
+    }
+    function remoteDeviceDetails() {
+        if (page !== "remoteAuthorized") return ""
+        const row = rows[navigation.index]
+        if (!row || !row.device) return "Choose a remembered phone to view its details."
+        const d = row.device
+        return (d.connected ? "Connected" : "Offline") + "\nPaired: " + d.pairedAt.slice(0, 16) + "\nLast connected: " + d.lastSeen.slice(0, 16) + "\nExpires: " + d.expiresAt.slice(0, 16)
     }
     function heading(screen) {
         if (screen === "weather") return "Weather"
@@ -353,6 +361,13 @@ Window {
         else if (sharing.state === "Awaiting authorization · demo") sharing.authorize(false)
     }
     function handleAction(action) {
+        if (phonePairing.awaitingApproval) {
+            if (action === "left" || action === "up") pairingChoice = 0
+            else if (action === "right" || action === "down") pairingChoice = 1
+            else if (action === "select") phonePairing.approvePending(pairingChoice === 1)
+            else if (action === "back" || action === "home") phonePairing.approvePending(false)
+            return
+        }
         if (mediaFullscreen) {
             if (overlay.open) {
                 if (action === "back" || action === "control") overlay.hide()
@@ -543,7 +558,7 @@ Window {
         }
         Loader {
             anchors.fill: parent; active: page !== "home" && page !== "applications" && page !== "streaming" && page !== "controlCentre" && page !== "quickSettings" && page !== "sharing" && page !== "boot"
-            sourceComponent: SettingsView { unit: root.u; heading: root.heading(root.page); rows: root.rows; qrSource: root.page === "remotePairing" ? phonePairing.qrImage : ""; manualUrl: root.page === "remotePairing" ? phonePairing.pairingUrl : ""; focusedIndex: navigation.index; reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality; onActivated: function(index) { navigation.setIndex(index, root.rows.length); root.useRow(root.rows[index]) } }
+            sourceComponent: SettingsView { unit: root.u; heading: root.heading(root.page); rows: root.rows; qrSource: root.page === "remotePairing" ? phonePairing.qrImage : ""; manualUrl: root.page === "remotePairing" ? phonePairing.pairingUrl : ""; infoText: root.remoteDeviceDetails(); focusedIndex: navigation.index; reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality; onActivated: function(index) { navigation.setIndex(index, root.rows.length); root.useRow(root.rows[index]) } }
         }
         }
         Text { visible: root.dev && page !== "home"; anchors.right: parent.right; anchors.rightMargin: Design.ThemeTokens.safe * u; anchors.bottom: parent.bottom; anchors.bottomMargin: 21 * u; text: "C  CONTROL CENTRE     ESC  BACK"; color: Design.ThemeTokens.soft; font.pixelSize: 11 * u }
@@ -612,6 +627,18 @@ Window {
         choice: root.dialogChoice; unit: root.u; reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality
         onAccepted: { root.dialogChoice = 1; root.confirmDialog() }
         onRejected: root.cancelDialog()
+    }
+    Connections { target: phonePairing; function onChanged() { if (!phonePairing.awaitingApproval) root.pairingChoice = 0 } }
+    SystemDialog {
+        objectName: "pairingApprovalDialog"
+        z: 100; open: phonePairing.awaitingApproval; panelHeight: 330
+        heading: "New Device Pairing Request"
+        detail: "KiranLillyMinnu♡\n" + phonePairing.pendingDevice + " · " + phonePairing.pendingCategory + "\n" + phonePairing.rememberedCount + " of 5 devices remembered\nAllow this device to connect and control your television?\nExpires in " + phonePairing.expiresInSeconds + " seconds"
+        rejectLabel: "Decline"; acceptLabel: "Allow & Remember"
+        choice: root.pairingChoice; unit: root.u
+        reducedMotion: preferences.reducedMotion; quality: preferences.graphicsQuality
+        onAccepted: phonePairing.approvePending(true)
+        onRejected: phonePairing.approvePending(false)
     }
     Timer { interval: 5000; running: !!(backend.message || applications.message); repeat: false; onTriggered: { backend.clearMessage(); applications.clearMessage() } }
 }

@@ -11,6 +11,9 @@ class Backend;
 // HTTP/WS preview is available only with an explicit trusted-LAN development flag.
 class PhonePairingService final : public QObject {
     Q_OBJECT
+    Q_PROPERTY(QString pendingCategory READ pendingCategory NOTIFY changed)
+    Q_PROPERTY(bool awaitingApproval READ awaitingApproval NOTIFY changed)
+    Q_PROPERTY(int rememberedCount READ rememberedCount NOTIFY changed)
     Q_PROPERTY(bool available READ available NOTIFY changed)
     Q_PROPERTY(bool enabled READ enabled NOTIFY changed)
     Q_PROPERTY(QString status READ status NOTIFY changed)
@@ -26,6 +29,9 @@ class PhonePairingService final : public QObject {
 public:
     PhonePairingService(bool trustedLanDevelopment, HostNetworkService *network, RemoteInput *input,
                         LocalMediaService *media, Backend *backend, QObject *parent = nullptr);
+    QString pendingCategory() const { return m_authority.pendingCategory(); }
+    bool awaitingApproval() const { return m_authority.awaitingApproval(); }
+    int rememberedCount() const { return m_authority.rememberedCount(); }
     bool available() const { return m_trustedLanDevelopment; }
     bool enabled() const { return m_server.listening(); }
     QString status() const;
@@ -47,6 +53,7 @@ public:
 signals:
     void changed();
 private:
+    friend class PairingModalProbe; // Defined only in the regression executable.
     bool m_trustedLanDevelopment;
     HostNetworkService *m_network;
     RemoteInput *m_input;

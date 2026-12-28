@@ -6,6 +6,31 @@
 #include <QFile>
 #include <QTcpSocket>
 #include <QTimer>
+
+namespace {
+QByteArray deviceCookie(const QByteArray &credential) {
+    return "kantos_device=" + credential + "; Path=/; HttpOnly; SameSite=Strict; Max-Age=7776000";
+}
+QByteArray clearDeviceCookie() {
+    return "kantos_device=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0";
+}
+QByteArray readDeviceCookie(const QByteArray &header) {
+    QByteArray result;
+    bool found = false;
+    for (QByteArray part : header.split(';')) {
+        part = part.trimmed();
+        if (!part.startsWith("kantos_device=")) continue;
+        if (found) return {};
+        found = true;
+        result = part.mid(sizeof("kantos_device=") - 1);
+    }
+    if (result.size() != 43) return {};
+    for (char c : result)
+        if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+              (c >= '0' && c <= '9') || c == '-' || c == '_')) return {};
+    return result;
+}
+}
 #ifdef KANTOS_WEBSOCKETS
 #include <QWebSocketCorsAuthenticator>
 #endif
@@ -139,35 +164,43 @@ void LanRemoteServer::acceptConnections() {
     }
 }
 
-void LanRemoteServer::respond(QTcpSocket *socket, int code, const QJsonObject &body) {
+void LanRemoteServer::respond(QTcpSocket *socket, int code, const QJsonObject &body, const QByteArray &cookie) {
     const QByteArray payload = QJsonDocument(body).toJson(QJsonDocument::Compact);
     const QByteArray reason = code == 200 ? "OK" : code == 400 ? "Bad Request" : code == 403 ? "Forbidden" :
                               code == 413 ? "Payload Too Large" : code == 429 ? "Too Many Requests" : "Not Found";
     QByteArray response = "HTTP/1.1 " + QByteArray::number(code) + ' ' + reason + "\r\n"
         "Content-Type: application/json\r\nCache-Control: no-store\r\nConnection: close\r\n"
         "X-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n"
-        "Content-Security-Policy: default-src 'none'\r\nContent-Length: " + QByteArray::number(payload.size()) + "\r\n\r\n" + payload;
+        "Content-Security-Policy: default-src 'none'\r\n" +
+        (cookie.isEmpty() ? QByteArray() : "Set-Cookie: " + cookie + "\r\n") +
+        "Content-Length: " + QByteArray::number(payload.size()) + "\r\n\r\n" + payload;
     socket->write(response);
     socket->disconnectFromHost();
 }
 
 void LanRemoteServer::respondAsset(QTcpSocket *socket, const QByteArray &path) {
-    const QString resource = path == "/" ? QStringLiteral(":/phone/remote.html") :
+    const QString resource = path == "/manifest.webmanifest" ? QStringLiteral(":/phone/manifest.webmanifest") :
+        path == "/icon-180.png" ? QStringLiteral(":/phone/icon-180.png") :
+        path == "/icon-192.png" ? QStringLiteral(":/phone/icon-192.png") :
+        path == "/icon-512.png" ? QStringLiteral(":/phone/icon-512.png") :
+        path == "/" ? QStringLiteral(":/phone/remote.html") :
         path == "/remote.css" ? QStringLiteral(":/phone/remote.css") :
         path == "/remote.js" ? QStringLiteral(":/phone/remote.js") :
+        path == "/gesture.js" ? QStringLiteral(":/phone/gesture.js") :
         path == "/favicon.svg" ? QStringLiteral(":/phone/favicon.svg") : QString();
     QFile file(resource);
     if (resource.isEmpty() || !file.open(QIODevice::ReadOnly)) {
         respond(socket, 404, {{QStringLiteral("error"), QStringLiteral("Not found")}}); return;
     }
     const QByteArray payload = file.readAll();
-    const QByteArray type = path == "/" ? "text/html; charset=utf-8" :
+    const QByteArray type = path == "/manifest.webmanifest" ? "application/manifest+json" :
+        path.endsWith(".png") ? "image/png" : path == "/" ? "text/html; charset=utf-8" :
         path == "/remote.css" ? "text/css; charset=utf-8" :
-        path == "/remote.js" ? "text/javascript; charset=utf-8" : "image/svg+xml";
+        (path == "/remote.js" || path == "/gesture.js") ? "text/javascript; charset=utf-8" : "image/svg+xml";
     const QByteArray wsOrigin = "ws://" + m_address.toString().toUtf8() + ':' + QByteArray::number(webSocketPort());
     const QByteArray response = "HTTP/1.1 200 OK\r\nContent-Type: " + type +
         "\r\nCache-Control: no-store\r\nConnection: close\r\nX-Content-Type-Options: nosniff\r\n"
-        "Referrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' " + wsOrigin +
+        "Referrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self' " + wsOrigin +
         "; base-uri 'none'; form-action 'none'\r\nContent-Length: " + QByteArray::number(payload.size()) + "\r\n\r\n" + payload;
     socket->write(response); socket->disconnectFromHost();
 }
@@ -212,23 +245,41 @@ void LanRemoteServer::readRequest(QTcpSocket *socket) {
     const QByteArray route = request.target;
     if (route == "/pair") {
         const QString device = body.value(QStringLiteral("deviceName")).toString();
-        const QString id = m_authority.requestApproval(body.value(QStringLiteral("token")).toString(), device);
+        const QString id = m_authority.requestApproval(body.value(QStringLiteral("token")).toString(), device, body.value(QStringLiteral("category")).toString());
         if (id.isEmpty()) respond(socket, 403, {{QStringLiteral("error"), QStringLiteral("Pairing denied")}});
         else { emit pairingRequested(id, device.trimmed()); respond(socket, 200, {{QStringLiteral("requestId"), id}}); }
     } else if (route == "/pair/status") {
         const QString id = body.value(QStringLiteral("requestId")).toString();
-        const QString session = m_authority.takeApprovedSession(id);
-        if (!session.isEmpty()) respond(socket, 200, {{QStringLiteral("state"), QStringLiteral("approved")}, {QStringLiteral("session"), session}});
-        else respond(socket, 200, {{QStringLiteral("state"), id == m_authority.pendingId() && !id.isEmpty() ? QStringLiteral("pending") : QStringLiteral("expired")}});
-    } else if (route == "/command" || route == "/revoke") {
+        const auto approved = m_authority.takeApproved(id);
+        if (!approved.session.isEmpty()) {
+            emit devicesChanged();
+            respond(socket, 200, {{QStringLiteral("state"), QStringLiteral("approved")}, {QStringLiteral("session"), approved.session},
+                                  {QStringLiteral("device"), QJsonObject::fromVariantMap(m_authority.deviceForSession(approved.session))}},
+                    deviceCookie(approved.deviceCredential.toLatin1()));
+        }
+        else respond(socket, 200, {{QStringLiteral("state"), m_authority.wasDeclined(id) ? QStringLiteral("declined") : id == m_authority.pendingId() && !id.isEmpty() ? QStringLiteral("pending") : QStringLiteral("expired")}});
+    } else if (route == "/device/reauth") {
+        const QString session = m_authority.authenticateDevice(QString::fromLatin1(readDeviceCookie(headers.value("cookie"))));
+        if (session.isEmpty()) respond(socket, 403, {{QStringLiteral("error"), QStringLiteral("Device authorization expired or revoked")}}, clearDeviceCookie());
+        else { emit devicesChanged(); respond(socket, 200, {{QStringLiteral("session"), session},
+            {QStringLiteral("device"), QJsonObject::fromVariantMap(m_authority.deviceForSession(session))}}); }
+    } else if (route == "/device/forget") {
+        if (!m_authority.forgetCredential(QString::fromLatin1(readDeviceCookie(headers.value("cookie")))))
+            respond(socket, 403, {{QStringLiteral("error"), QStringLiteral("Device authorization unavailable")}}, clearDeviceCookie());
+        else { emit devicesChanged(); respond(socket, 200, {{QStringLiteral("forgotten"), true}}, clearDeviceCookie()); }
+    } else if (route == "/command" || route == "/revoke" || route == "/device/rename") {
         const QByteArray bearer = headers.value("authorization");
         if (!bearer.startsWith("Bearer ") || bearer.size() > 80) {
             respond(socket, 403, {{QStringLiteral("error"), QStringLiteral("Unauthorized")}}); return;
         }
         const QString session = QString::fromLatin1(bearer.mid(7));
-        if (route == "/revoke") {
+        if (route == "/device/rename") {
+            if (!m_authority.renameDevice(session, body.value(QStringLiteral("name")).toString()))
+                respond(socket, 400, {{QStringLiteral("error"), QStringLiteral("Invalid device name")}});
+            else { emit devicesChanged(); respond(socket, 200, {{QStringLiteral("renamed"), true}}); }
+        } else if (route == "/revoke") {
             if (!m_authority.revoke(session)) respond(socket, 403, {{QStringLiteral("error"), QStringLiteral("Unauthorized")}});
-            else respond(socket, 200, {{QStringLiteral("revoked"), true}});
+            else { emit devicesChanged(); respond(socket, 200, {{QStringLiteral("revoked"), true}}); }
         } else {
             const QString command = body.value(QStringLiteral("command")).toString();
             if (!m_authority.authorize(session, command)) respond(socket, 403, {{QStringLiteral("error"), QStringLiteral("Command rejected")}});

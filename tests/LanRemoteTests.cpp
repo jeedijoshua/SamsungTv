@@ -5,6 +5,7 @@
 #include <QTcpSocket>
 #include <QTimer>
 #include <QFile>
+#include <QJSEngine>
 #include "services/LanRemoteServer.h"
 #include "services/HttpRequestParser.h"
 
@@ -14,6 +15,7 @@ private slots:
     void safariRequestParsing();
     void rejectAmbiguousFraming();
     void bundledAssetsPresent();
+    void touchGestureDecisions();
     void authenticatedTransport();
 };
 
@@ -21,12 +23,34 @@ void LanRemoteTests::bundledAssetsPresent() {
     LanPairingAuthority authority;
     LanRemoteServer server(authority); // Initializes the static resource bundle without listening.
     for (const QByteArray &name : {QByteArray("remote.html"), QByteArray("remote.css"),
-                                   QByteArray("remote.js"), QByteArray("favicon.svg")}) {
+                                   QByteArray("remote.js"), QByteArray("gesture.js"), QByteArray("favicon.svg")}) {
         QFile asset(QStringLiteral(":/phone/") + QString::fromLatin1(name));
         QVERIFY2(asset.open(QIODevice::ReadOnly), name.constData());
         QVERIFY(!asset.readAll().isEmpty());
     }
 }
+
+void LanRemoteTests::touchGestureDecisions() {
+    LanPairingAuthority authority; LanRemoteServer server(authority);
+    QFile file(QStringLiteral(":/phone/gesture.js")); QVERIFY(file.open(QIODevice::ReadOnly));
+    QJSEngine engine;
+    const QJSValue evaluated = engine.evaluate(QString::fromUtf8(file.readAll()));
+    QVERIFY(!evaluated.isError());
+    const QJSValue gesture = engine.globalObject().property(QStringLiteral("KantosGesture"));
+    const QJSValue tap = engine.globalObject().property(QStringLiteral("KantosTap"));
+    QVERIFY(gesture.isCallable()); QVERIFY(tap.isCallable());
+    QCOMPARE(gesture.call({40, 2}).toString(), QStringLiteral("right"));
+    QCOMPARE(gesture.call({-40, 2}).toString(), QStringLiteral("left"));
+    QCOMPARE(gesture.call({2, 40}).toString(), QStringLiteral("down"));
+    QCOMPARE(gesture.call({2, -40}).toString(), QStringLiteral("up"));
+    QCOMPARE(gesture.call({8, 6}).toString(), QString());
+    QCOMPARE(gesture.call({30, 28}).toString(), QString());
+    QVERIFY(tap.call({2, 3, 180, false}).toBool());
+    QVERIFY(!tap.call({40, 0, 180, true}).toBool());
+    QVERIFY(!tap.call({2, 3, 600, false}).toBool());
+    QVERIFY(!tap.call({2, 3, 180, true}).toBool());
+}
+
 
 void LanRemoteTests::safariRequestParsing() {
     const QByteArray request = "GET / HTTP/1.1\r\nHost: 192.168.1.7:50123\r\nUser-Agent: Mozilla/5.0 (iPhone)\r\n"
@@ -73,7 +97,7 @@ void LanRemoteTests::rejectAmbiguousFraming() {
 }
 
 static QByteArray post(quint16 port, const QByteArray &route, const QJsonObject &body,
-                       const QByteArray &origin = {}, const QByteArray &bearer = {}) {
+                       const QByteArray &origin = {}, const QByteArray &bearer = {}, const QByteArray &cookie = {}) {
     QTcpSocket socket;
     socket.connectToHost(QHostAddress::LocalHost, port);
     if (!socket.waitForConnected(1000)) return {};
@@ -83,6 +107,7 @@ static QByteArray post(quint16 port, const QByteArray &route, const QJsonObject 
         "\r\nContent-Type: application/json\r\nContent-Length: " + QByteArray::number(payload.size()) + "\r\n";
     request += "Origin: " + (origin.isEmpty() ? "http://" + host : origin) + "\r\n";
     if (!bearer.isEmpty()) request += "Authorization: Bearer " + bearer + "\r\n";
+    if (!cookie.isEmpty()) request += "Cookie: " + cookie + "\r\n";
     socket.write(request + "\r\n" + payload);
     socket.flush();
     QEventLoop loop;
@@ -134,6 +159,7 @@ void LanRemoteTests::authenticatedTransport() {
     for (const auto &asset : {QPair<QByteArray, QByteArray>{"/", "text/html; charset=utf-8"},
                               {"/remote.css", "text/css; charset=utf-8"},
                               {"/remote.js", "text/javascript; charset=utf-8"},
+                              {"/gesture.js", "text/javascript; charset=utf-8"},
                               {"/favicon.svg", "image/svg+xml"}}) {
         const QByteArray page = get(server.port(), asset.first);
         QVERIFY(page.startsWith("HTTP/1.1 200 OK\r\n"));
@@ -177,15 +203,32 @@ void LanRemoteTests::authenticatedTransport() {
     const QByteArray approved = post(server.port(), "/pair/status", {{QStringLiteral("requestId"), id}});
     const QString session = responseBody(approved).value(QStringLiteral("session")).toString();
     QVERIFY(!session.isEmpty());
-    const QByteArray accepted = post(server.port(), "/command", {{QStringLiteral("command"), QStringLiteral("home")}}, {}, session.toLatin1());
+    const int cookieStart = approved.indexOf("Set-Cookie: kantos_device=");
+    QVERIFY(cookieStart > 0);
+    const int cookieEnd = approved.indexOf(';', cookieStart);
+    const QByteArray cookie = approved.mid(cookieStart + sizeof("Set-Cookie: ") - 1,
+                                           cookieEnd - cookieStart - (sizeof("Set-Cookie: ") - 1));
+    QVERIFY(approved.contains("HttpOnly; SameSite=Strict"));
+    QVERIFY(!cookie.isEmpty());
+    const QByteArray restored = post(server.port(), "/device/reauth", {}, {}, {}, cookie);
+    const QString restoredSession = responseBody(restored).value(QStringLiteral("session")).toString();
+    QVERIFY(!restoredSession.isEmpty());
+    QVERIFY(!post(server.port(), "/command", {{QStringLiteral("command"), QStringLiteral("home")}}, {}, session.toLatin1()).startsWith("HTTP/1.1 200"));
+    const QByteArray accepted = post(server.port(), "/command", {{QStringLiteral("command"), QStringLiteral("home")}}, {}, restoredSession.toLatin1());
     QVERIFY(accepted.startsWith("HTTP/1.1 200"));
     QCOMPARE(commands.size(), 1);
-    const QByteArray forbidden = post(server.port(), "/command", {{QStringLiteral("command"), QStringLiteral("shell")}}, {}, session.toLatin1());
+    const QByteArray forbidden = post(server.port(), "/command", {{QStringLiteral("command"), QStringLiteral("shell")}}, {}, restoredSession.toLatin1());
     QVERIFY(forbidden.startsWith("HTTP/1.1 403"));
-    const QByteArray revoked = post(server.port(), "/revoke", {}, {}, session.toLatin1());
+    const QByteArray revoked = post(server.port(), "/revoke", {}, {}, restoredSession.toLatin1());
     QVERIFY(revoked.startsWith("HTTP/1.1 200"));
-    const QByteArray afterRevocation = post(server.port(), "/command", {{QStringLiteral("command"), QStringLiteral("home")}}, {}, session.toLatin1());
+    const QByteArray afterRevocation = post(server.port(), "/command", {{QStringLiteral("command"), QStringLiteral("home")}}, {}, restoredSession.toLatin1());
     QVERIFY(afterRevocation.startsWith("HTTP/1.1 403"));
+    const QByteArray reconnected = post(server.port(), "/device/reauth", {}, {}, {}, cookie);
+    QVERIFY(reconnected.startsWith("HTTP/1.1 200"));
+    const QByteArray forgotten = post(server.port(), "/device/forget", {}, {}, {}, cookie);
+    QVERIFY(forgotten.startsWith("HTTP/1.1 200"));
+    QVERIFY(forgotten.contains("Max-Age=0"));
+    QVERIFY(post(server.port(), "/device/reauth", {}, {}, {}, cookie).startsWith("HTTP/1.1 403"));
     server.stop();
     QVERIFY(!server.listening());
 }

@@ -49,6 +49,7 @@ private slots:
     void capabilitiesRemainTruthful();
     void pairingRequiresApprovalAndExpires();
     void remoteSessionsEnforceAllowlistAndRateLimit();
+    void rememberedDeviceSurvivesRestart();
     void pairingQrHasBoundedPayload();
 private:
     QTemporaryDir m_settingsDir;
@@ -264,9 +265,57 @@ void CoreTests::remoteSessionsEnforceAllowlistAndRateLimit() {
     const QString secondId = pairing.requestApproval(second, QStringLiteral("Second"));
     QVERIFY(pairing.approve(secondId, true));
     const QString secondSession = pairing.takeApprovedSession(secondId);
-    const QString publicId = pairing.devices().last().toMap().value(QStringLiteral("id")).toString();
+    QString publicId;
+    for (const QVariant &item : pairing.devices())
+        if (item.toMap().value(QStringLiteral("name")).toString() == QStringLiteral("Second"))
+            publicId = item.toMap().value(QStringLiteral("id")).toString();
+    QVERIFY(!publicId.isEmpty());
     QVERIFY(pairing.revokeDevice(publicId));
     QVERIFY(!pairing.validSession(secondSession));
+}
+
+void CoreTests::rememberedDeviceSurvivesRestart() {
+    qint64 monotonic = 1000, wall = 1780000000000LL;
+    const QString path = m_settingsDir.filePath("remembered-devices.json");
+    QString credential, deviceId;
+    {
+        LanPairingAuthority first([&] { return monotonic; }, path, [&] { return wall; });
+        const QString token = first.beginPairing();
+        const QString request = first.requestApproval(token, QStringLiteral("Living room phone"));
+        QVERIFY(first.approve(request, true));
+        const auto approved = first.takeApproved(request);
+        QVERIFY(!approved.session.isEmpty());
+        QVERIFY(approved.deviceCredential.size() >= 40);
+        credential = approved.deviceCredential;
+        deviceId = first.devices().first().toMap().value(QStringLiteral("id")).toString();
+        QVERIFY(first.validSession(approved.session));
+    }
+    QFile saved(path); QVERIFY(saved.open(QIODevice::ReadOnly));
+    const QByteArray bytes = saved.readAll();
+    QVERIFY(!bytes.contains(credential.toLatin1()));
+    QVERIFY(!(saved.permissions() & (QFileDevice::ReadGroup | QFileDevice::ReadOther)));
+    LanPairingAuthority restored([&] { return monotonic; }, path, [&] { return wall; });
+    QVERIFY(restored.authenticateDevice(QStringLiteral("wrong")).isEmpty());
+    const QString session = restored.authenticateDevice(credential);
+    QVERIFY(!session.isEmpty());
+    QVERIFY(restored.authorize(session, QStringLiteral("home")));
+    QVERIFY(restored.renameDevice(session, QStringLiteral("Family iPhone")));
+    QCOMPARE(restored.devices().first().toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Family iPhone"));
+    QVERIFY(restored.revoke(session)); // Disconnect keeps the device authorization.
+    QVERIFY(!restored.validSession(session));
+    const QString reconnected = restored.authenticateDevice(credential);
+    QVERIFY(!reconnected.isEmpty());
+    QVERIFY(restored.revokeDevice(deviceId));
+    QVERIFY(!restored.validSession(reconnected));
+    QVERIFY(restored.authenticateDevice(credential).isEmpty());
+    LanPairingAuthority afterRevoke([&] { return monotonic; }, path, [&] { return wall; });
+    QVERIFY(afterRevoke.authenticateDevice(credential).isEmpty());
+    const QString second = afterRevoke.beginPairing();
+    const QString secondRequest = afterRevoke.requestApproval(second, QStringLiteral("Second phone"));
+    QVERIFY(afterRevoke.approve(secondRequest, true));
+    const auto secondApproved = afterRevoke.takeApproved(secondRequest);
+    wall += 91LL * 24 * 60 * 60 * 1000;
+    QVERIFY(afterRevoke.authenticateDevice(secondApproved.deviceCredential).isEmpty());
 }
 
 void CoreTests::allScreensReachable() {

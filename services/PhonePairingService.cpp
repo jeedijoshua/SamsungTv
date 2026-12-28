@@ -7,17 +7,21 @@
 #include <QBuffer>
 #include <QHostAddress>
 #include <QJsonObject>
+#include <QStandardPaths>
 
 PhonePairingService::PhonePairingService(bool trustedLanDevelopment, HostNetworkService *network, RemoteInput *input,
                                        LocalMediaService *media, Backend *backend, QObject *parent)
     : QObject(parent), m_trustedLanDevelopment(trustedLanDevelopment), m_network(network), m_input(input),
-      m_media(media), m_backend(backend), m_server(m_authority, this) {
+      m_media(media), m_backend(backend),
+      m_authority({}, QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + QStringLiteral("/phone-devices.json")),
+      m_server(m_authority, this) {
     connect(&m_server, &LanRemoteServer::commandReceived, this, [this](const QString &command) {
-        m_input->submit(RemoteInput::Source::AuthenticatedLan, command);
+        if (!m_authority.awaitingApproval()) m_input->submit(RemoteInput::Source::AuthenticatedLan, command);
     });
     connect(&m_server, &LanRemoteServer::pairingRequested, this, [this] {
         m_token.clear(); m_qrImage.clear(); emit changed();
     });
+    connect(&m_server, &LanRemoteServer::devicesChanged, this, [this] { publishState(); emit changed(); });
     m_stateTimer.setSingleShot(true);
     m_stateTimer.setInterval(250);
     connect(&m_stateTimer, &QTimer::timeout, this, &PhonePairingService::publishState);
@@ -40,7 +44,7 @@ QString PhonePairingService::status() const {
     return enabled() ? QStringLiteral("Trusted LAN preview · unencrypted") : QStringLiteral("Disabled");
 }
 QString PhonePairingService::connectedDevice() const {
-    return m_authority.activeSessions() ? QStringLiteral("%1 authorized device(s)").arg(m_authority.activeSessions()) : QStringLiteral("None");
+    return QStringLiteral("%1 sessions · %2 of 5 remembered").arg(m_authority.activeSessions()).arg(m_authority.rememberedCount());
 }
 QString PhonePairingService::pairingUrl() const {
     if (!enabled() || m_token.isEmpty() || expiresInSeconds() == 0) return {};
@@ -55,7 +59,7 @@ bool PhonePairingService::enable() {
     for (const QString &candidate : m_network->ipv4Addresses()) {
         const QHostAddress address(candidate);
         if (address.isLoopback()) continue;
-        if (m_server.start(address)) {
+        if (m_server.start(address, 46241)) {
             m_address = candidate; m_error.clear(); publishState(); emit changed(); return true;
         }
     }
@@ -66,6 +70,7 @@ void PhonePairingService::disable() {
 }
 bool PhonePairingService::beginPairing() {
     if (!enabled()) { m_error = QStringLiteral("Enable the trusted LAN preview first"); emit changed(); return false; }
+    if (m_authority.rememberedCount() >= 5) { m_error = QStringLiteral("Device limit reached · revoke an old phone first"); emit changed(); return false; }
     m_token = m_authority.beginPairing(); m_error.clear();
     const QImage qr = pairingQr(pairingUrl().toLatin1());
     if (qr.isNull()) { m_error = QStringLiteral("Pairing URL exceeds QR capacity"); m_token.clear(); emit changed(); return false; }
@@ -76,7 +81,10 @@ bool PhonePairingService::beginPairing() {
 }
 bool PhonePairingService::approvePending(bool accepted) {
     const QString id = m_authority.pendingId();
-    if (id.isEmpty() || !m_authority.approve(id, accepted)) return false;
+    if (id.isEmpty() || !m_authority.approve(id, accepted)) {
+        m_error = QStringLiteral("Approval failed · check device limit and settings storage"); emit changed(); return false;
+    }
+    m_error.clear();
     if (!accepted) m_expiryTimer.stop();
     publishState(); emit changed(); return true;
 }

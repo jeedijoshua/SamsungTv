@@ -29,6 +29,7 @@ public:
 signals:
     void pairingRequested(const QString &requestId, const QString &deviceName);
     void commandReceived(const QString &command);
+    void devicesChanged();
 private:
     LanPairingAuthority &m_authority;
     QTcpServer m_server;
@@ -43,7 +44,7 @@ private:
     QJsonObject m_state;
     void acceptConnections();
     void readRequest(QTcpSocket *socket);
-    void respond(QTcpSocket *socket, int code, const QJsonObject &body);
+    void respond(QTcpSocket *socket, int code, const QJsonObject &body, const QByteArray &cookie = {});
     void respondAsset(QTcpSocket *socket, const QByteArray &path);
     static bool privateIpv4(const QHostAddress &address);
 };

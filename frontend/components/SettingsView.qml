@@ -11,6 +11,7 @@ Item {
     property int quality: 1
     property string qrSource: ""
     property string manualUrl: ""
+    property string infoText: ""
     signal activated(int index)
     anchors.fill: parent
     function iconFor(title) {
@@ -41,6 +42,7 @@ Item {
     }
     Text { x: Design.ThemeTokens.safe * unit; y: 130 * unit; width: 208 * unit; wrapMode: Text.WordWrap; text: view.heading; color: Design.ThemeTokens.text; font.pixelSize: (view.heading === "Environment schedule" ? 26 : view.heading === "Date & time" ? 30 : Design.ThemeTokens.typeDisplay) * unit; font.weight: Font.DemiBold }
     Image { x: Design.ThemeTokens.safe * unit; y: 237 * unit; width: 188 * unit; height: 188 * unit; visible: view.qrSource !== ""; source: view.qrSource; fillMode: Image.PreserveAspectFit; smooth: false; cache: false }
+    Text { x: Design.ThemeTokens.safe * unit; y: 238 * unit; width: 208 * unit; height: 254 * unit; visible: view.infoText !== ""; text: view.infoText; wrapMode: Text.Wrap; color: Design.ThemeTokens.text; font.pixelSize: 14 * unit; lineHeight: 1.45 }
     Text { x: Design.ThemeTokens.safe * unit; y: 438 * unit; width: 208 * unit; height: 128 * unit; visible: view.manualUrl !== ""; text: view.manualUrl; wrapMode: Text.WrapAnywhere; color: Design.ThemeTokens.text; font.pixelSize: 12 * unit; elide: Text.ElideRight }
     Rectangle { x: 286 * unit; y: 113 * unit; width: 1 * unit; height: 506 * unit; color: Design.ThemeTokens.edge; opacity: 0.6 }
     Column {

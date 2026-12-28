@@ -29,6 +29,10 @@
 #include "services/PhonePairingService.h"
 #include "services/WeatherService.h"
 
+#ifdef KANTOS_PAIRING_REGRESSION
+#include "tests/PairingModalProbe.h"
+#endif
+
 int main(int argc, char *argv[]) {
     QElapsedTimer startupClock; startupClock.start();
     QGuiApplication app(argc, argv);
@@ -39,6 +43,9 @@ int main(int argc, char *argv[]) {
     app.setApplicationVersion(QStringLiteral("0.1.0"));
     QTemporaryDir validationSettings;
     bool automated = false;
+#ifdef KANTOS_PAIRING_REGRESSION
+    automated = true;
+#endif
     for (const auto &arg : app.arguments())
         automated |= arg.startsWith("--capture") || arg.contains("smoke") || arg == "--measure" || arg == "--stability" || arg == "--wallpaper-regression";
 
@@ -100,6 +107,9 @@ int main(int argc, char *argv[]) {
         app.arguments().contains(QStringLiteral("--trusted-lan-remote")), services.network(), &remote,
         services.media(), &backend);
 
+#ifdef KANTOS_PAIRING_REGRESSION
+    PairingModalProbe::isolate(phonePairing);
+#endif
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("environment", &environment);
     engine.rootContext()->setContextProperty("weather", &weather);
@@ -133,6 +143,11 @@ int main(int argc, char *argv[]) {
 #endif
     engine.load(QUrl(QStringLiteral("qrc:/Main.qml")));
     if (engine.rootObjects().isEmpty()) return 1;
+#ifdef KANTOS_PAIRING_REGRESSION
+    QTimer::singleShot(1100, &app, [&] {
+        app.exit(PairingModalProbe::run(engine.rootObjects().first(), phonePairing, navigation, overlay, remote) ? 0 : 1);
+    });
+#endif
     for (const QString &argument : app.arguments()) if (argument.startsWith(QStringLiteral("--media-smoke="))) {
         const QString path = argument.mid(QStringLiteral("--media-smoke=").size());
         navigation.go(QStringLiteral("media"));
@@ -439,7 +454,7 @@ int main(int argc, char *argv[]) {
         QTimer::singleShot(100, timer, [timer]() { timer->start(); });
     }
     if (app.arguments().contains(QStringLiteral("--interaction-smoke"))) {
-        QTimer::singleShot(1100, &app, [&app, &engine, &navigation, &overlay, &environment, &applications]() {
+        QTimer::singleShot(1100, &app, [&app, &engine, &navigation, &overlay, &environment, &applications, &phonePairing]() {
             QObject *root = engine.rootObjects().first();
             auto *wallpaper = root->findChild<QObject *>("wallpaperSurface");
             auto *globalHeader = root->findChild<QObject *>("globalHeader");
@@ -491,7 +506,7 @@ int main(int argc, char *argv[]) {
             environment.setSelection(5);
             passed &= qAbs(wallpaper->property("edgeShadeOpacity").toDouble() - 0.48) < 0.001;
             passed &= wallpaper == root->findChild<QObject *>("wallpaperSurface");
-            const QList<QPair<QString, int>> routes = {{"settings",8}, {"network",6}, {"picture",7}, {"environmentSchedule",5}, {"weather",6}, {"sound",3}, {"storage",5}, {"system",8}, {"systemMore",8}, {"dateTime",3}, {"security",4}, {"remoteDevices",7}, {"remotePairing",7}, {"remoteAuthorized",2}, {"power",3}, {"sharing",7}, {"media",6}, {"inputs",4}};
+            const QList<QPair<QString, int>> routes = {{"settings",8}, {"network",6}, {"picture",7}, {"environmentSchedule",5}, {"weather",6}, {"sound",3}, {"storage",5}, {"system",8}, {"systemMore",8}, {"dateTime",3}, {"security",4}, {"remoteDevices",7}, {"remotePairing",7}, {"remoteAuthorized",phonePairing.devices().size() + 2}, {"power",3}, {"sharing",7}, {"media",6}, {"inputs",4}};
             QElapsedTimer dispatch; dispatch.start();
             for (const auto &route : routes) {
                 navigation.go(route.first);
@@ -500,6 +515,7 @@ int main(int argc, char *argv[]) {
                     route.first == "media" ? 3 : 4;
                 passed &= globalHeader && globalHeader->property("tabIndex").toInt() == expectedTab;
                 for (int i=0; i<20; ++i) action("down");
+                if (navigation.index() != route.second - 1) qWarning() << "Route bound mismatch" << route.first << navigation.index() << "expected" << route.second - 1;
                 passed &= navigation.index() == route.second - 1;
                 for (int i=0; i<20; ++i) action("up");
                 passed &= navigation.index() == 0;

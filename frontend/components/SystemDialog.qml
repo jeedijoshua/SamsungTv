@@ -6,6 +6,9 @@ Item {
     property bool open: false
     property string heading: "Confirm action"
     property string detail: ""
+    property string rejectLabel: "Cancel"
+    property string acceptLabel: "Confirm"
+    property real panelHeight: 240
     property int choice: 1
     property real unit: 1
     property bool reducedMotion: false
@@ -16,9 +19,10 @@ Item {
     visible: opacity > 0; enabled: open
     opacity: open ? 1 : 0
     Behavior on opacity { NumberAnimation { duration: Design.MotionTokens.duration(220, dialog.reducedMotion, dialog.quality) } }
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
     Rectangle { anchors.fill: parent; color: Design.ThemeTokens.scrim }
     Design.GlassSurface {
-        width: 470 * unit; height: 240 * unit; anchors.centerIn: parent
+        width: 470 * unit; height: dialog.panelHeight * unit; anchors.centerIn: parent
         radius: Design.ThemeTokens.radiusLarge * unit
         strong: true; modal: true; quality: dialog.quality; reducedMotion: dialog.reducedMotion
         scale: dialog.open ? 1 : 0.96
@@ -26,9 +30,9 @@ Item {
         Text { x: 30 * unit; y: 28 * unit; text: dialog.heading; color: Design.ThemeTokens.text; font.pixelSize: 25 * unit; font.weight: Font.DemiBold }
         Text { x: 30 * unit; y: 75 * unit; width: parent.width - 60 * unit; text: dialog.detail; color: Design.ThemeTokens.muted; font.pixelSize: 15 * unit; wrapMode: Text.WordWrap }
         Row {
-            x: 30 * unit; y: 163 * unit; spacing: 12 * unit
+            x: 30 * unit; y: (dialog.panelHeight - 77) * unit; spacing: 12 * unit
             Repeater {
-                model: [{title:"Cancel", idx:0}, {title:"Confirm", idx:1}]
+                model: [{title:dialog.rejectLabel, idx:0}, {title:dialog.acceptLabel, idx:1}]
                 delegate: FocusSurface {
                     width: 199 * unit; height: 50 * unit; radius: 12 * unit
                     focused: dialog.choice === modelData.idx

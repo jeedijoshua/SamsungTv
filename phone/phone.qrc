@@ -2,5 +2,6 @@
 <file>remote.html</file>
 <file>remote.css</file>
 <file>remote.js</file>
+<file>gesture.js</file>
 <file>favicon.svg</file>
-</qresource></RCC>
+<file>manifest.webmanifest</file><file>icon-180.png</file><file>icon-192.png</file><file>icon-512.png</file></qresource></RCC>
